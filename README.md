@@ -1,0 +1,100 @@
+# claude-sentinel
+
+Um cavaleiro em pixel art numa "ilha" preta no topo da tela do Mac, que avisa quando uma sessão do
+[Claude Code](https://claude.com/claude-code) precisa de você.
+
+Projeto independente e não oficial: não tem ligação com a Anthropic. Quer o cavaleiro no celular? Veja o projeto
+irmão [phonebox-claude-sentinel](https://github.com/emiliotubino/phonebox-claude-sentinel), para o
+[PhoneBox](https://github.com/ersinkoc/phonebox).
+
+- **Compacta:** a pílula mostra só o cavaleirinho, o símbolo do estado e um ponto de cor. Quando o Claude precisa de
+  você, ela brilha na cor do aviso e toca um som.
+- **Ao passar o mouse:** a ilha se expande e mostra a cena animada.
+- **Clique direito:** sons, abrir ao iniciar o Mac e sair. Não tem ícone no Dock.
+
+| Estado da sessão | Na pílula | O que o cavaleiro faz | Som |
+|---|---|---|---|
+| Pedindo permissão | ! amarelo | Acena | Corneta |
+| Fazendo uma pergunta | ? azul | Acena | Harpa |
+| Pedindo aprovação de plano | 📜 roxo | Acena | Tambor + acorde |
+| Terminou | ✓ verde | Ergue a espada (vitória) | Sino |
+| Trabalhando | ⚔ vermelho | Luta contra orcs | — |
+| Nada acontecendo | — | Afia a espada / pole o escudo | — |
+
+Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode ou `xcode-select --install`).
+
+## Instalar pelo Claude Code
+
+Este repositório é um plugin e um marketplace do Claude Code. Dentro do Claude Code:
+
+```
+/plugin marketplace add emiliotubino/claude-sentinel
+```
+
+```
+/plugin install claude-sentinel@claude-sentinel
+```
+
+Depois:
+
+- `/claude-sentinel:instalar` compila o app e o coloca na pasta Aplicativos.
+- `/claude-sentinel:testar` faz o cavaleiro passar por cada estado.
+
+## Instalar à mão
+
+```bash
+macos/empacotar.sh
+```
+
+```bash
+open "macos/build/Claude Sentinel.app"
+```
+
+Para usar todo dia, mova o `Claude Sentinel.app` para a pasta Aplicativos e ligue **Abrir ao iniciar o Mac** no
+clique direito. O app não é assinado por uma conta de desenvolvedor Apple: em outro Mac, abra com clique direito ›
+Abrir na primeira vez.
+
+Sem o plugin, a ilha não sabe de nada: são os **hooks** do plugin que contam o estado de cada sessão.
+
+## Como a ilha sabe o estado
+
+Os hooks do plugin (`hooks/hooks.json` e `scripts/avisar.py`) gravam um arquivo por sessão em
+`~/.claude-sentinel/sessoes/`, e o app lê essa pasta a cada 2 segundos. Nada sai do computador.
+
+O arquivo tem só o id da sessão, o nome da pasta, o estado (trabalhando, esperando, parado) e o motivo da espera
+(o nome da ferramenta). Nunca o texto das mensagens, comandos ou arquivos. Para desligar, defina
+`CLAUDE_SENTINEL_OFF=1`.
+
+## Pastas
+
+- `.claude-plugin/`: o manifesto do plugin e o do marketplace.
+- `skills/instalar`, `skills/testar`: os comandos `/claude-sentinel:instalar` e `/claude-sentinel:testar`.
+- `hooks/`, `scripts/`: os hooks que gravam o estado das sessões.
+- `macos/`: o app da ilha (Swift). A página `Recursos/ilha.html` é gerada.
+- `arte/`: o código da animação (`src/`), as folhas de sprites geradas por IA (`imagens-originais/`) e os scripts.
+
+## Alterar imagens ou código
+
+```bash
+python3 -I arte/processar.py
+```
+
+```bash
+python3 -I arte/build.py
+```
+
+```bash
+macos/empacotar.sh
+```
+
+`processar.py` recorta os quadros, remove o fundo magenta e comprime as imagens em `arte/assets/` (usa só o Python
+padrão e o `sips` do macOS); só é preciso quando as imagens mudam. `build.py` junta `arte/src/` com as imagens e gera
+`macos/Recursos/ilha.html`. Ajustes rápidos (volume, sons, tempo da vitória) ficam no topo de `arte/src/sentinela.js`.
+
+Para conferir o plugin: `claude plugin validate .`
+
+## Créditos
+
+- Imagens geradas por IA a partir de prompts deste projeto.
+- A arte é a mesma do [phonebox-claude-sentinel](https://github.com/emiliotubino/phonebox-claude-sentinel).
+- Licença: veja [LICENSE](LICENSE).

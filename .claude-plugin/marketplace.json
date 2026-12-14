@@ -1,0 +1,12 @@
+{
+  "name": "claude-sentinel",
+  "description": "Claude Sentinel: a pixel-art knight at the top of your Mac screen that shows when Claude Code needs you.",
+  "owner": { "name": "emiliotubino" },
+  "plugins": [
+    {
+      "name": "claude-sentinel",
+      "source": "./",
+      "description": "Mac app (an island at the top of the screen) that shows when a Claude Code session needs you, is working or has finished."
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "description": "Grava em ~/.claude-sentinel/sessoes/ o estado de cada sessão (trabalhando, esperando você, terminou), que o app da ilha do Mac lê.",
+  "hooks": {
+    "SessionStart":       [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "PreToolUse":         [{ "matcher": "AskUserQuestion|ExitPlanMode", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "PermissionRequest":  [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "Notification":       [{ "matcher": "permission_prompt|elicitation_dialog", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "PostToolUse":        [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "PostToolUseFailure": [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "Stop":               [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "StopFailure":        [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "SessionEnd":         [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 1 }] }]
+  }
+}

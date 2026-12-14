@@ -1,0 +1,23 @@
+/* App da ilha do Mac: pílula preta no topo da tela. Compacta mostra só um ícone; expandida mostra a cena. */
+html, body { background: transparent !important; }
+#ilha { position: absolute; inset: 0; background: #000; border-radius: 0 0 var(--raio, 22px) var(--raio, 22px); overflow: hidden;
+  box-shadow: inset 0 -1px 0 #ffffff14; transition: border-radius .25s; }
+#ilha.compacta { --raio: 12px; }
+#cena { position: absolute; inset: 0; opacity: 1; transition: opacity .2s .08s; }
+#ilha.compacta #cena { opacity: 0; transition: opacity .1s; pointer-events: none; }
+#scene { object-position: 50% 64%; }
+#hud { font-size: 13px; bottom: 7%; padding: .25em .8em; max-width: 92%; }
+#mute { font-size: 15px; top: 8px; left: 12px; }
+#mini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(8px + var(--notch, 0px));
+  padding: 0 12px; font: 700 13px/1 -apple-system, "SF Pro Text", sans-serif; color: #f4f4f5; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#ilha.compacta #mini { opacity: 1; pointer-events: auto; transition: opacity .2s .1s; }
+#mini img { height: 78%; image-rendering: pixelated; }
+#mini .dir { display: flex; align-items: center; gap: 6px; }
+#ponto { width: 8px; height: 8px; border-radius: 50%; background: #71717a; }
+#mini.busy #ponto { background: #ef4444; animation: pulsa 1s ease-in-out infinite; }
+#mini.done #ponto { background: #4ade80; }
+#mini.alert #ponto, #mini.q #ponto, #mini.plan #ponto { width: 10px; height: 10px; animation: pulsa .8s ease-in-out infinite; }
+#mini.alert #ponto { background: #fbbf24; } #mini.q #ponto { background: #60a5fa; } #mini.plan #ponto { background: #a78bfa; }
+#ilha.compacta.chama { animation: chama 1.2s ease-in-out infinite; }
+@keyframes pulsa { 50% { opacity: .35; transform: scale(.8); } }
+@keyframes chama { 50% { box-shadow: inset 0 -2px 0 var(--cor-chama, #fbbf24), 0 0 14px 2px var(--cor-chama, #fbbf24); } }
