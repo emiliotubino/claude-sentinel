@@ -1,7 +1,7 @@
 {
   "name": "claude-sentinel",
   "displayName": "Claude Sentinel",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A pixel-art knight in a black island at the top of your Mac screen: it waves when a Claude Code session needs you, fights orcs while it works and celebrates when it is done.",
   "author": { "name": "emiliotubino" },
   "license": "SEE LICENSE",

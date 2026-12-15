@@ -26,17 +26,27 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 ## Páginas da ilha aberta
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há três abas (também trocam com rolagem lateral do trackpad):
+No topo há cinco abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação. Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
   sessão (pelo link `claude://code/continue`, que não é documentado e pode mudar); no terminal ou editor, traz o
   app para frente.
-- **Pergunta:** quando o Claude faz uma pergunta de múltipla escolha, ela aparece na ilha com as opções. Você tem
-  **60 s** para responder ali (o hook do plugin entrega a resposta ao Claude); depois disso a pergunta segue
-  normalmente para o Claude. Mude o tempo com a variável `CLAUDE_SENTINEL_ESPERA` (segundos).
+- **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):
+  - **Pergunta:** as opções, ou uma resposta escrita no campo "Outra resposta…";
+  - **Permissão:** o comando ou arquivo, com **Permitir** e **Negar…** (o motivo escrito volta ao Claude);
+  - **Plano:** o plano formatado, para ler; aprovar continua na sessão.
+
+  Pergunta e permissão esperam **20 s** na ilha (o hook do plugin entrega a resposta); passou o tempo, ou você
+  tirou o mouse da ilha sem responder, o pedido segue na hora para o Claude. Enquanto a ilha espera, o pedido não
+  aparece no Claude. Mude o tempo com a variável `CLAUDE_SENTINEL_ESPERA` (segundos; `0` desliga).
+- **Huntings:** suas caçadas (tarefas) do dia. Recompensa em **hours** pela prioridade: baixa 1, média 2, alta 4,
+  urgente 8. Caçada não concluída passa para o dia seguinte (marcada com "↻ 2 d"); **Histórico** mostra o que foi
+  concluído por dia. Crie na ilha ou pelo Claude: `/claude-sentinel:cacada revisar o PR do cache, urgente`.
+- **PRs:** seus PRs abertos nos últimos 7 dias, com CI, revisão e conflito (problemas primeiro), e os mesclados
+  hoje. Clique para abrir no GitHub. Atualiza a cada 5 min ou no ↻.
 - **Conquistas:** nível e XP, seus PRs abertos e mesclados na semana, no mês e no ano (pelo GitHub CLI, `gh`, já
   logado; consulta a cada 15 min), orcs derrotados, sessões terminadas e medalhas.
-  XP: PR aberto 50, PR mesclado 100, sessão terminada 10, orc 1. O nível n pede 100·n² XP.
+  XP: PR aberto 50, PR mesclado 100, sessão terminada 10, orc 1, hour de caçada 25. O nível n pede 100·n² XP.
 - **Uso:** limites de 5 horas e da semana do seu plano, com o tempo até reiniciar, e tokens de hoje, 7 e 30 dias.
   - Os limites vêm da **status line** do plugin (`scripts/statusline.py`), que o Claude Code chama a cada resposta.
     Configure em `~/.claude/settings.json` (o `/claude-sentinel:instalar` oferece fazer isso):

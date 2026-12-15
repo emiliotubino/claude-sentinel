@@ -73,6 +73,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private var prs: [String: Any] = [:]
     private var ultimaBuscaPRs = Date.distantPast
     private var ultimaContaTokens = Date.distantPast
+    private var ultimaListaPRs = Date.distantPast
 
     private var temas: [(id: String, nome: String)] = []
     private var temaEscolhido: String {
@@ -257,7 +258,10 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         js("window.ilha && ilha.tema('\(id)')")
     }
 
-    @objc private func sairDoApp() { NSApp.terminate(nil) }
+    @objc private func sairDoApp() {
+        try? FileManager.default.removeItem(at: Ilha.base.appendingPathComponent("ilha-viva"))
+        NSApp.terminate(nil)
+    }
 
     // MARK: Ponte com a página
 
@@ -266,9 +270,15 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         switch tipo {
         case "pronto": aoFicarPronto(corpo)
         case "fixar": fixar(corpo["sim"] as? Bool ?? true)
-        case "responder": responder(corpo)
+        case "responder", "decidir", "soltar": responder(corpo)
         case "abrir": abrirSessao(corpo["sessao"] as? String ?? "")
         case "progresso": somarProgresso(corpo)
+        case "cacada": mudarCacada(corpo)
+        case "abrirPR":
+            if let u = corpo["url"] as? String, u.hasPrefix("https://github.com/"), let url = URL(string: u) {
+                fixar(false); NSWorkspace.shared.open(url)
+            }
+        case "atualizarPRs": ultimaListaPRs = .distantPast; buscar()
         default: break
         }
     }
@@ -294,6 +304,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         fixada = sim
         if sim {
             mouseEntrou()
+            painel.makeKey()   // para digitar uma resposta
             if monitorClique == nil {
                 monitorClique = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
                     self?.fixar(false)
@@ -332,10 +343,21 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
 
     private func responder(_ corpo: [String: Any]) {
         let sessao = Ilha.limpo(corpo["sessao"] as? String ?? "")
-        guard !sessao.isEmpty, let ficha = corpo["ficha"] as? String, let answers = corpo["answers"] as? [String: String] else { return }
-        Ilha.gravarJSON(["ficha": ficha, "answers": answers],
-                        em: Ilha.base.appendingPathComponent("respostas/\(sessao).json"))
-        fixar(false)
+        guard !sessao.isEmpty, let ficha = corpo["ficha"] as? String else { return }
+        var r: [String: Any] = ["ficha": ficha]
+        switch corpo["tipo"] as? String {
+        case "responder":
+            guard let answers = corpo["answers"] as? [String: String] else { return }
+            r["answers"] = answers
+        case "decidir":
+            guard let d = corpo["decisao"] as? String, d == "allow" || d == "deny" else { return }
+            r["decisao"] = d
+            if let m = corpo["motivo"] as? String { r["motivo"] = String(m.prefix(500)) }
+        default:
+            r["soltar"] = true
+        }
+        Ilha.gravarJSON(r, em: Ilha.base.appendingPathComponent("respostas/\(sessao).json"))
+        if corpo["tipo"] as? String != "soltar" { fixar(false) }
     }
 
     /// App Claude (desktop): link claude://code/continue?session=local_<id> (achado no próprio app, não documentado).
@@ -356,6 +378,36 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) {
             NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
         }
+    }
+
+    // MARK: HUNTINGS (caçadas): ~/.claude-sentinel/cacadas.json, o mesmo arquivo do scripts/cacada.py
+
+    private var arquivoCacadas: URL { Ilha.base.appendingPathComponent("cacadas.json") }
+
+    private func mudarCacada(_ corpo: [String: Any]) {
+        var dados = Ilha.lerJSON(arquivoCacadas) ?? [:]
+        var lista = dados["cacadas"] as? [[String: Any]] ?? []
+        let id = corpo["id"] as? String ?? ""
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        let hoje = f.string(from: Date())
+        switch corpo["acao"] as? String {
+        case "criar":
+            let titulo = String((corpo["titulo"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(200))
+            let prioridade = corpo["prioridade"] as? String ?? "media"
+            guard !titulo.isEmpty, ["baixa", "media", "alta", "urgente"].contains(prioridade) else { return }
+            let novoId = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(8))
+            lista.append(["id": novoId, "titulo": titulo, "prioridade": prioridade, "criada": hoje, "feita": NSNull()])
+        case "concluir":
+            lista = lista.map { var c = $0; if c["id"] as? String == id { c["feita"] = hoje }; return c }
+        case "desfazer":
+            lista = lista.map { var c = $0; if c["id"] as? String == id { c["feita"] = NSNull() }; return c }
+        case "apagar":
+            lista.removeAll { $0["id"] as? String == id }
+        default: return
+        }
+        dados["cacadas"] = lista
+        Ilha.gravarJSON(dados, em: arquivoCacadas)
+        entregarJS("ilha.cacadas", dados)
     }
 
     // MARK: Progresso (XP): orcs derrotados e sessões terminadas
@@ -407,23 +459,20 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 self.mouseEntrou()
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
                     foto("expandida") {
-                      self.buscar()
-                      self.js("document.querySelector('#abas button[data-pg=conquistas]').click()")
-                      DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                       foto("conquistas") {
-                        self.js("document.querySelector('#abas button[data-pg=uso]').click()")
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-                         foto("uso") {
-                        self.js("document.querySelector('#abas button[data-pg=cena]').click()")
-                        self.expandida = true
-                        self.mouseSaiu()
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                            foto("recolhida") { NSApp.terminate(nil) }
+                        self.buscar()
+                        // fotografa cada aba e depois recolhe
+                        func aba(_ resto: [String]) {
+                            guard let pg = resto.first else {
+                                self.js("document.querySelector('#abas button[data-pg=cena]').click()")
+                                self.expandida = true
+                                self.mouseSaiu()
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { foto("recolhida") { NSApp.terminate(nil) } }
+                                return
+                            }
+                            self.js("document.querySelector('#abas button[data-pg=\(pg)]').click()")
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                         }
-                        }
-                       }
-                      }
+                        aba(["huntings", "prs", "conquistas", "uso"])
                     }
                 }
             }
@@ -438,8 +487,14 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     // MARK: Dados
 
     private func buscar() {
+        // avisa os hooks que a ilha está aberta (sem isso eles não esperam resposta)
+        let viva = Ilha.base.appendingPathComponent("ilha-viva")
+        if !FileManager.default.createFile(atPath: viva.path, contents: nil) {
+            try? FileManager.default.createDirectory(at: Ilha.base, withIntermediateDirectories: true)
+        }
         entregar(Ilha.sessoesDosHooks())
         entregarJS("ilha.perguntas", Ilha.perguntasAbertas())
+        entregarJS("ilha.cacadas", Ilha.lerJSON(arquivoCacadas) ?? ["cacadas": []])
         entregarJS("ilha.uso", ["plano": Ilha.lerJSON(Ilha.base.appendingPathComponent("uso.json")) ?? [:],
                                 "tokens": tokens.resumo])
         if Date().timeIntervalSince(ultimaContaTokens) > 300 {
@@ -450,12 +505,23 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 DispatchQueue.main.async { self?.tokens = copia }
             }
         }
+        buscarListaPRs()
         if Date().timeIntervalSince(ultimaBuscaPRs) > 900 {
             ultimaBuscaPRs = Date()
             filaPRs.async { [weak self] in
                 let r = ContadorDePRs.buscar()
                 DispatchQueue.main.async { self?.prs = r; self?.entregarJS("ilha.prs", r) }
             }
+        }
+    }
+
+    private func buscarListaPRs() {
+        guard Date().timeIntervalSince(ultimaListaPRs) > 300 else { return }
+        ultimaListaPRs = Date()
+        entregarJS("ilha.listaPRs", ["carregando": true])
+        filaPRs.async { [weak self] in
+            let r = ContadorDePRs.lista()
+            DispatchQueue.main.async { self?.entregarJS("ilha.listaPRs", r) }
         }
     }
 
@@ -561,6 +627,57 @@ struct ContadorDeTokens {
 // MARK: - PRs (gh)
 
 enum ContadorDePRs {
+    static var gh: String? {
+        ["/opt/homebrew/bin/gh", "/usr/local/bin/gh", "/usr/bin/gh"].first { FileManager.default.isExecutableFile(atPath: $0) }
+    }
+
+    static func rodar(_ args: [String]) -> Data? {
+        guard let gh else { return nil }
+        let p = Process(); p.executableURL = URL(fileURLWithPath: gh); p.arguments = args
+        let saida = Pipe(); p.standardOutput = saida; p.standardError = Pipe()
+        do { try p.run() } catch { return nil }
+        let dados = saida.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+        return p.terminationStatus == 0 ? dados : nil
+    }
+
+    /// Seus PRs abertos nos últimos 7 dias (com CI, revisão e conflito) e os mesclados hoje. Uma consulta GraphQL
+    /// por busca, pelo `gh` já logado.
+    static func lista() -> [String: Any] {
+        guard gh != nil else { return ["erro": "sem-gh"] }
+        let consulta = """
+        query($q:String!){search(query:$q,type:ISSUE,first:50){nodes{... on PullRequest{number title url isDraft state \
+        createdAt mergedAt repository{nameWithOwner} reviewDecision mergeable \
+        commits(last:1){nodes{commit{statusCheckRollup{state}}}}}}}}
+        """
+        let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+        let hoje = f.string(from: Date())
+        let semana = f.string(from: Date().addingTimeInterval(-7 * 86400))
+        let iso = ISO8601DateFormatter()
+        var vistos = Set<String>(), itens: [[String: Any]] = []
+        for q in ["author:@me type:pr created:>=\(semana) sort:created-desc", "author:@me type:pr merged:>=\(hoje)"] {
+            guard let d = rodar(["api", "graphql", "-f", "query=" + consulta, "-f", "q=" + q]),
+                  let j = try? JSONSerialization.jsonObject(with: d) as? [String: Any],
+                  let nos = ((j["data"] as? [String: Any])?["search"] as? [String: Any])?["nodes"] as? [[String: Any]]
+            else { return ["erro": "gh"] }
+            for n in nos {
+                guard let url = n["url"] as? String, vistos.insert(url).inserted else { continue }
+                let estado = n["state"] as? String ?? ""
+                let mesclado = (n["mergedAt"] as? String).flatMap(iso.date(from:))
+                if estado == "CLOSED" { continue }
+                if estado == "MERGED" && (mesclado.map { f.string(from: $0) } ?? "") != hoje { continue }
+                let ci = (((n["commits"] as? [String: Any])?["nodes"] as? [[String: Any]])?.first?["commit"] as? [String: Any])?["statusCheckRollup"] as? [String: Any]
+                itens.append([
+                    "numero": n["number"] ?? 0, "titulo": n["title"] ?? "", "url": url,
+                    "repo": (n["repository"] as? [String: Any])?["nameWithOwner"] ?? "",
+                    "rascunho": n["isDraft"] ?? false, "estado": estado,
+                    "revisao": n["reviewDecision"] as? String ?? "", "conflito": n["mergeable"] as? String == "CONFLICTING",
+                    "ci": ci?["state"] as? String ?? "", "criado": n["createdAt"] ?? "", "mesclado": n["mergedAt"] ?? NSNull(),
+                ])
+            }
+        }
+        return ["itens": itens, "em": Date().timeIntervalSince1970]
+    }
+
     /// Quantos PRs seus foram abertos e mesclados na semana, no mês e no ano. Pede ao GitHub só o total de cada
     /// busca (`gh api search/issues`, 1 resultado por página): 6 pedidos rápidos, mesmo com milhares de PRs.
     static func buscar() -> [String: Any] {

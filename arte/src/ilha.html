@@ -1,17 +1,25 @@
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
   <section id="cena" class="pg">
 <!--CENA-->
-    <div id="pergunta" hidden>
-      <div class="topo"><span id="pqCabeca" class="chip"></span><span id="pqSessao"></span><span id="pqTempo"></span></div>
-      <div id="pqTexto"></div>
-      <div id="pqOpcoes"></div>
-      <div class="rodape"><button id="pqEnviar" hidden>Responder</button><span id="pqPasso"></span><button class="irSessao">Ir até a sessão ↗</button></div>
-    </div>
+    <div id="pergunta" hidden></div>
     <button id="irCena" class="irSessao" hidden>Ir até a sessão ↗</button>
+  </section>
+  <section id="huntings" class="pg" hidden>
+    <div class="hcab">
+      <input id="hTitulo" class="texto" placeholder="Nova caçada… (Enter)" maxlength="200">
+      <span id="hPrio"><button data-p="baixa" title="Baixa · 1 hour">B</button><button data-p="media" class="sel" title="Média · 2 hours">M</button><button data-p="alta" title="Alta · 4 hours">A</button><button data-p="urgente" title="Urgente · 8 hours">U</button></span>
+      <button id="hHist" class="acao">Histórico</button>
+    </div>
+    <div id="hResumo" class="sub"></div>
+    <div id="hLista"></div>
+  </section>
+  <section id="prs" class="pg" hidden>
+    <div class="prcab"><span id="prResumo" class="sub"></span><button id="prAtualizar" class="acao" title="Atualizar">↻</button></div>
+    <div id="prLista"></div>
   </section>
   <section id="conquistas" class="pg" hidden>
     <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>
@@ -20,6 +28,7 @@
       <tr><td>PRs mesclados</td><td data-k="mesclados.semana">–</td><td data-k="mesclados.mes">–</td><td data-k="mesclados.ano">–</td></tr>
       <tr><td>Orcs derrotados</td><td colspan="3" id="cqOrcs">0</td></tr>
       <tr><td>Sessões terminadas</td><td colspan="3" id="cqSessoes">0</td></tr>
+      <tr><td>Hours das caçadas</td><td data-h="semana">0</td><td data-h="mes">0</td><td data-h="ano">0</td></tr>
     </table>
     <div id="cqMedalhas"></div>
     <div id="cqAviso" class="sub"></div>

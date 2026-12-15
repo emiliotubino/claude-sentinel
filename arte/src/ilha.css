@@ -43,21 +43,39 @@ button.irSessao, #pqEnviar { all: unset; cursor: pointer; padding: 5px 11px; bor
 button.irSessao:hover, #pqEnviar:hover { background: #ffffff30; }
 #irCena { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: #000000b0; border: 1px solid #ffffff30; }
 
-/* ---------- pergunta ---------- */
-#pergunta { position: absolute; inset: 0; z-index: 2; background: #0b0b0fef; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 7px; box-sizing: border-box; }
+/* ---------- pedidos: pergunta, permissão, plano ---------- */
+#pergunta { position: absolute; inset: 0; z-index: 2; background: #0b0b0ff2; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
 #pergunta .topo { display: flex; align-items: center; gap: 8px; }
 .chip { background: #1e3a8a; color: #bfdbfe; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; }
-#pqSessao { color: #a1a1aa; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pqTempo { color: #fbbf24; font-variant-numeric: tabular-nums; font-weight: 700; }
-#pqTexto { font-size: 14px; font-weight: 650; color: #fafafa; }
-#pqOpcoes { display: flex; flex-wrap: wrap; gap: 6px; overflow: auto; flex: 1; align-content: flex-start; }
-#pqOpcoes button { all: unset; cursor: pointer; box-sizing: border-box; padding: 6px 10px; border-radius: 9px; border: 1px solid #3f3f46; background: #18181b;
+.chip.amarelo { background: #713f12; color: #fde68a; } .chip.roxo { background: #4c1d95; color: #ddd6fe; }
+#pergunta .sessao { color: #a1a1aa; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pergunta .tempo { color: #fbbf24; font-variant-numeric: tabular-nums; font-weight: 700; }
+#pergunta .corpo { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+#pergunta .titulo { font-size: 14px; font-weight: 650; color: #fafafa; }
+#pergunta .desc { color: #d4d4d8; }
+#pergunta pre.alvo { margin: 0; padding: 6px 8px; background: #18181b; border: 1px solid #27272a; border-radius: 7px; color: #e4e4e7;
+  font: 11.5px/1.35 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-all; max-height: 74px; overflow: auto; }
+#pergunta pre.novo { color: #86efac; }
+.opcoes { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.opcoes button { all: unset; cursor: pointer; box-sizing: border-box; padding: 5px 10px; border-radius: 9px; border: 1px solid #3f3f46; background: #18181b;
   max-width: 100%; display: flex; flex-direction: column; gap: 1px; }
-#pqOpcoes button:hover { border-color: #60a5fa; background: #172554; }
-#pqOpcoes button.marcada { border-color: #60a5fa; background: #1e3a8a; }
-#pqOpcoes b { font-size: 12.5px; color: #fafafa; } #pqOpcoes small { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.opcoes button:hover { border-color: #60a5fa; background: #172554; }
+.opcoes button.marcada { border-color: #60a5fa; background: #1e3a8a; }
+.opcoes b { font-size: 12.5px; color: #fafafa; } .opcoes small { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+input.texto { all: unset; box-sizing: border-box; width: 100%; padding: 6px 10px; border-radius: 8px; background: #18181b; border: 1px solid #3f3f46;
+  color: #fafafa; font-size: 12px; cursor: text; }
+input.texto:focus { border-color: #60a5fa; } input.texto::placeholder { color: #71717a; }
 #pergunta .rodape { display: flex; align-items: center; gap: 8px; }
-#pqPasso { flex: 1; color: #a1a1aa; }
+#pergunta .passo { flex: 1; color: #a1a1aa; }
+button.acao { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 8px; background: #ffffff1c; color: #fafafa; font-weight: 700; font-size: 11.5px; }
+button.acao:hover { background: #ffffff30; }
+button.acao.permitir { background: #15803d; } button.acao.permitir:hover { background: #16a34a; }
+button.acao.negar { background: #7f1d1d; } button.acao.negar:hover { background: #991b1b; }
+.plano { color: #d4d4d8; font-size: 12px; }
+.plano h2, .plano h3, .plano h4 { margin: 6px 0 2px; color: #fafafa; font-size: 13px; } .plano h2 { font-size: 14px; }
+.plano p { margin: 2px 0; } .plano .li { margin: 1px 0; }
+.plano code { background: #27272a; padding: 0 4px; border-radius: 4px; font: 11px ui-monospace, Menlo, monospace; }
+.plano pre { background: #18181b; padding: 6px 8px; border-radius: 6px; font: 11px ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 #pergunta.enviada { align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #4ade80; }
 
 /* ---------- conquistas ---------- */
@@ -82,3 +100,44 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 .lim .rot { grid-column: 1 / 3; color: #d4d4d8; }
 .lim b { font-size: 12px; font-variant-numeric: tabular-nums; }
 #usSessao { grid-column: 1 / 3; }
+
+/* ---------- huntings ---------- */
+#huntings { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
+.hcab { display: flex; gap: 8px; align-items: center; }
+.hcab input.texto { flex: 1; }
+#hPrio { display: flex; gap: 3px; }
+#hPrio button { all: unset; cursor: pointer; width: 22px; height: 22px; text-align: center; line-height: 22px; border-radius: 6px; font-weight: 800; font-size: 11px; color: #a1a1aa; background: #18181b; border: 1px solid #3f3f46; }
+#hPrio button[data-p=baixa].sel { color: #fafafa; border-color: #71717a; background: #3f3f46; }
+#hPrio button[data-p=media].sel { color: #fafafa; border-color: #60a5fa; background: #1e3a8a; }
+#hPrio button[data-p=alta].sel { color: #fafafa; border-color: #f59e0b; background: #78350f; }
+#hPrio button[data-p=urgente].sel { color: #fafafa; border-color: #ef4444; background: #7f1d1d; }
+#hLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.cacada { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 7px; }
+.cacada:hover { background: #ffffff0d; }
+.cacada .marca { all: unset; cursor: pointer; width: 14px; height: 14px; border: 2px solid; border-radius: 4px; text-align: center; line-height: 14px; font-size: 11px; font-weight: 900; color: #0b0b0f; flex: none; }
+.cacada.feita .marca { background: #4ade80; border-color: #4ade80 !important; }
+.cacada .tit { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa; }
+.cacada.feita .tit { color: #71717a; text-decoration: line-through; }
+.cacada .proj { color: #a1a1aa; font-size: 10.5px; background: #27272a; padding: 0 6px; border-radius: 5px; }
+.cacada .atraso { color: #fbbf24; font-size: 10.5px; font-weight: 700; }
+.cacada .hours { font-weight: 800; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cacada .apagar { all: unset; cursor: pointer; color: #71717a; visibility: hidden; padding: 0 2px; }
+.cacada:hover .apagar { visibility: visible; } .cacada .apagar:hover { color: #ef4444; }
+.diaCab { color: #a1a1aa; font-weight: 700; font-size: 11px; margin-top: 4px; }
+.vazio { color: #71717a; padding: 10px 4px; }
+
+/* ---------- prs ---------- */
+#prs { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
+.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; }
+#prAtualizar { padding: 2px 9px; }
+#prLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
+.pr { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+.pr:hover { background: #ffffff12; }
+.pr .ci { width: 12px; text-align: center; font-weight: 900; flex: none; }
+.pr .num { color: #a1a1aa; font-variant-numeric: tabular-nums; flex: none; }
+.pr .tit { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa; }
+.pr.mesclado .tit { color: #a1a1aa; }
+.pr .repo { color: #71717a; font-size: 10.5px; flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selo { flex: none; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+.selo.verde { background: #14532d; color: #bbf7d0; } .selo.vermelho { background: #7f1d1d; color: #fecaca; }
+.selo.cinza { background: #27272a; color: #d4d4d8; } .selo.roxo { background: #4c1d95; color: #ddd6fe; }

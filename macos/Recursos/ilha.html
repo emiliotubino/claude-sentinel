@@ -61,21 +61,39 @@ button.irSessao, #pqEnviar { all: unset; cursor: pointer; padding: 5px 11px; bor
 button.irSessao:hover, #pqEnviar:hover { background: #ffffff30; }
 #irCena { position: absolute; right: 12px; bottom: 12px; z-index: 2; background: #000000b0; border: 1px solid #ffffff30; }
 
-/* ---------- pergunta ---------- */
-#pergunta { position: absolute; inset: 0; z-index: 2; background: #0b0b0fef; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 7px; box-sizing: border-box; }
+/* ---------- pedidos: pergunta, permissão, plano ---------- */
+#pergunta { position: absolute; inset: 0; z-index: 2; background: #0b0b0ff2; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; box-sizing: border-box; }
 #pergunta .topo { display: flex; align-items: center; gap: 8px; }
 .chip { background: #1e3a8a; color: #bfdbfe; padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 10.5px; text-transform: uppercase; letter-spacing: .03em; }
-#pqSessao { color: #a1a1aa; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#pqTempo { color: #fbbf24; font-variant-numeric: tabular-nums; font-weight: 700; }
-#pqTexto { font-size: 14px; font-weight: 650; color: #fafafa; }
-#pqOpcoes { display: flex; flex-wrap: wrap; gap: 6px; overflow: auto; flex: 1; align-content: flex-start; }
-#pqOpcoes button { all: unset; cursor: pointer; box-sizing: border-box; padding: 6px 10px; border-radius: 9px; border: 1px solid #3f3f46; background: #18181b;
+.chip.amarelo { background: #713f12; color: #fde68a; } .chip.roxo { background: #4c1d95; color: #ddd6fe; }
+#pergunta .sessao { color: #a1a1aa; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pergunta .tempo { color: #fbbf24; font-variant-numeric: tabular-nums; font-weight: 700; }
+#pergunta .corpo { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+#pergunta .titulo { font-size: 14px; font-weight: 650; color: #fafafa; }
+#pergunta .desc { color: #d4d4d8; }
+#pergunta pre.alvo { margin: 0; padding: 6px 8px; background: #18181b; border: 1px solid #27272a; border-radius: 7px; color: #e4e4e7;
+  font: 11.5px/1.35 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre-wrap; word-break: break-all; max-height: 74px; overflow: auto; }
+#pergunta pre.novo { color: #86efac; }
+.opcoes { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; }
+.opcoes button { all: unset; cursor: pointer; box-sizing: border-box; padding: 5px 10px; border-radius: 9px; border: 1px solid #3f3f46; background: #18181b;
   max-width: 100%; display: flex; flex-direction: column; gap: 1px; }
-#pqOpcoes button:hover { border-color: #60a5fa; background: #172554; }
-#pqOpcoes button.marcada { border-color: #60a5fa; background: #1e3a8a; }
-#pqOpcoes b { font-size: 12.5px; color: #fafafa; } #pqOpcoes small { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+.opcoes button:hover { border-color: #60a5fa; background: #172554; }
+.opcoes button.marcada { border-color: #60a5fa; background: #1e3a8a; }
+.opcoes b { font-size: 12.5px; color: #fafafa; } .opcoes small { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px; }
+input.texto { all: unset; box-sizing: border-box; width: 100%; padding: 6px 10px; border-radius: 8px; background: #18181b; border: 1px solid #3f3f46;
+  color: #fafafa; font-size: 12px; cursor: text; }
+input.texto:focus { border-color: #60a5fa; } input.texto::placeholder { color: #71717a; }
 #pergunta .rodape { display: flex; align-items: center; gap: 8px; }
-#pqPasso { flex: 1; color: #a1a1aa; }
+#pergunta .passo { flex: 1; color: #a1a1aa; }
+button.acao { all: unset; cursor: pointer; padding: 5px 12px; border-radius: 8px; background: #ffffff1c; color: #fafafa; font-weight: 700; font-size: 11.5px; }
+button.acao:hover { background: #ffffff30; }
+button.acao.permitir { background: #15803d; } button.acao.permitir:hover { background: #16a34a; }
+button.acao.negar { background: #7f1d1d; } button.acao.negar:hover { background: #991b1b; }
+.plano { color: #d4d4d8; font-size: 12px; }
+.plano h2, .plano h3, .plano h4 { margin: 6px 0 2px; color: #fafafa; font-size: 13px; } .plano h2 { font-size: 14px; }
+.plano p { margin: 2px 0; } .plano .li { margin: 1px 0; }
+.plano code { background: #27272a; padding: 0 4px; border-radius: 4px; font: 11px ui-monospace, Menlo, monospace; }
+.plano pre { background: #18181b; padding: 6px 8px; border-radius: 6px; font: 11px ui-monospace, Menlo, monospace; white-space: pre-wrap; }
 #pergunta.enviada { align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #4ade80; }
 
 /* ---------- conquistas ---------- */
@@ -100,10 +118,51 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 .lim .rot { grid-column: 1 / 3; color: #d4d4d8; }
 .lim b { font-size: 12px; font-variant-numeric: tabular-nums; }
 #usSessao { grid-column: 1 / 3; }
+
+/* ---------- huntings ---------- */
+#huntings { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
+.hcab { display: flex; gap: 8px; align-items: center; }
+.hcab input.texto { flex: 1; }
+#hPrio { display: flex; gap: 3px; }
+#hPrio button { all: unset; cursor: pointer; width: 22px; height: 22px; text-align: center; line-height: 22px; border-radius: 6px; font-weight: 800; font-size: 11px; color: #a1a1aa; background: #18181b; border: 1px solid #3f3f46; }
+#hPrio button[data-p=baixa].sel { color: #fafafa; border-color: #71717a; background: #3f3f46; }
+#hPrio button[data-p=media].sel { color: #fafafa; border-color: #60a5fa; background: #1e3a8a; }
+#hPrio button[data-p=alta].sel { color: #fafafa; border-color: #f59e0b; background: #78350f; }
+#hPrio button[data-p=urgente].sel { color: #fafafa; border-color: #ef4444; background: #7f1d1d; }
+#hLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.cacada { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border-radius: 7px; }
+.cacada:hover { background: #ffffff0d; }
+.cacada .marca { all: unset; cursor: pointer; width: 14px; height: 14px; border: 2px solid; border-radius: 4px; text-align: center; line-height: 14px; font-size: 11px; font-weight: 900; color: #0b0b0f; flex: none; }
+.cacada.feita .marca { background: #4ade80; border-color: #4ade80 !important; }
+.cacada .tit { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa; }
+.cacada.feita .tit { color: #71717a; text-decoration: line-through; }
+.cacada .proj { color: #a1a1aa; font-size: 10.5px; background: #27272a; padding: 0 6px; border-radius: 5px; }
+.cacada .atraso { color: #fbbf24; font-size: 10.5px; font-weight: 700; }
+.cacada .hours { font-weight: 800; font-size: 11px; font-variant-numeric: tabular-nums; }
+.cacada .apagar { all: unset; cursor: pointer; color: #71717a; visibility: hidden; padding: 0 2px; }
+.cacada:hover .apagar { visibility: visible; } .cacada .apagar:hover { color: #ef4444; }
+.diaCab { color: #a1a1aa; font-weight: 700; font-size: 11px; margin-top: 4px; }
+.vazio { color: #71717a; padding: 10px 4px; }
+
+/* ---------- prs ---------- */
+#prs { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
+.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; }
+#prAtualizar { padding: 2px 9px; }
+#prLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
+.pr { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
+.pr:hover { background: #ffffff12; }
+.pr .ci { width: 12px; text-align: center; font-weight: 900; flex: none; }
+.pr .num { color: #a1a1aa; font-variant-numeric: tabular-nums; flex: none; }
+.pr .tit { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fafafa; }
+.pr.mesclado .tit { color: #a1a1aa; }
+.pr .repo { color: #71717a; font-size: 10.5px; flex: none; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.selo { flex: none; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+.selo.verde { background: #14532d; color: #bbf7d0; } .selo.vermelho { background: #7f1d1d; color: #fecaca; }
+.selo.cinza { background: #27272a; color: #d4d4d8; } .selo.roxo { background: #4c1d95; color: #ddd6fe; }
 </style>
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
   <section id="cena" class="pg">
@@ -130,13 +189,21 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 <img id="a-orcCai-mask" alt="" src="data:image/png;base64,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">
 </div>
 
-    <div id="pergunta" hidden>
-      <div class="topo"><span id="pqCabeca" class="chip"></span><span id="pqSessao"></span><span id="pqTempo"></span></div>
-      <div id="pqTexto"></div>
-      <div id="pqOpcoes"></div>
-      <div class="rodape"><button id="pqEnviar" hidden>Responder</button><span id="pqPasso"></span><button class="irSessao">Ir até a sessão ↗</button></div>
-    </div>
+    <div id="pergunta" hidden></div>
     <button id="irCena" class="irSessao" hidden>Ir até a sessão ↗</button>
+  </section>
+  <section id="huntings" class="pg" hidden>
+    <div class="hcab">
+      <input id="hTitulo" class="texto" placeholder="Nova caçada… (Enter)" maxlength="200">
+      <span id="hPrio"><button data-p="baixa" title="Baixa · 1 hour">B</button><button data-p="media" class="sel" title="Média · 2 hours">M</button><button data-p="alta" title="Alta · 4 hours">A</button><button data-p="urgente" title="Urgente · 8 hours">U</button></span>
+      <button id="hHist" class="acao">Histórico</button>
+    </div>
+    <div id="hResumo" class="sub"></div>
+    <div id="hLista"></div>
+  </section>
+  <section id="prs" class="pg" hidden>
+    <div class="prcab"><span id="prResumo" class="sub"></span><button id="prAtualizar" class="acao" title="Atualizar">↻</button></div>
+    <div id="prLista"></div>
   </section>
   <section id="conquistas" class="pg" hidden>
     <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>
@@ -145,6 +212,7 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
       <tr><td>PRs mesclados</td><td data-k="mesclados.semana">–</td><td data-k="mesclados.mes">–</td><td data-k="mesclados.ano">–</td></tr>
       <tr><td>Orcs derrotados</td><td colspan="3" id="cqOrcs">0</td></tr>
       <tr><td>Sessões terminadas</td><td colspan="3" id="cqSessoes">0</td></tr>
+      <tr><td>Hours das caçadas</td><td data-h="semana">0</td><td data-h="mes">0</td><td data-h="ano">0</td></tr>
     </table>
     <div id="cqMedalhas"></div>
     <div id="cqAviso" class="sub"></div>
@@ -549,7 +617,7 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
   const fmt = (n) => n == null ? '–' : n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' bi' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi'
     : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : String(n);
   let expandida = false, fixada = false, pagina = 'cena';
-  let perguntas = [], prs = {}, progresso = {}, uso = {};
+  let perguntas = [], prs = {}, progresso = {}, uso = {}, cacadas = [], listaPRs = {};
 
   // ---------- abas ----------
   function irPara(pg) {
@@ -557,7 +625,7 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.classList.toggle('ativa', b.dataset.pg === pg));
     document.querySelectorAll('.pg').forEach((s) => { s.hidden = s.id !== pg; });
     window.sentinela.pausar(!expandida || pg !== 'cena');
-    if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas();
+    if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('fechar').addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'fixar', sim: false }); });
@@ -566,7 +634,7 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'conquistas', 'uso'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -577,60 +645,219 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     enviar({ tipo: 'abrir', sessao: p ? p.sessao : String(e.sessaoEsperando || '').replace(/^claude:/, '') });
   }));
 
-  // ---------- pergunta ----------
-  let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0;
+  // ---------- pedidos: pergunta, permissão, plano ----------
+  // Pergunta e permissão: o hook espera ~20 s a resposta. Plano: só leitura (aprovar é na sessão).
+  let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0, vistoAberto = false, negando = false;
   const perguntaAtual = () => perguntas[0] || null;
+  const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
+  const botao = (texto, cls, fn) => { const b = el('button', cls, texto); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
+  const irSessao = () => botao('Ir até a sessão ↗', 'irSessao', () => enviar({ tipo: 'abrir', sessao: (mostrando || {}).sessao }));
+  const NOME_FERRAMENTA = { Bash: 'Rodar comando', Edit: 'Editar arquivo', MultiEdit: 'Editar arquivo', Write: 'Criar arquivo',
+    Read: 'Ler arquivo', WebFetch: 'Abrir página', WebSearch: 'Pesquisar na web', NotebookEdit: 'Editar notebook' };
+
+  function markdown(txt) {   // o básico para ler um plano: títulos, listas, negrito, código
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    let html = '', bloco = false;
+    for (const linha of String(txt).split('\n')) {
+      if (/^```/.test(linha)) { html += bloco ? '</pre>' : '<pre>'; bloco = !bloco; continue; }
+      if (bloco) { html += esc(linha) + '\n'; continue; }
+      let m;
+      if ((m = linha.match(/^(#{1,4})\s+(.*)/))) html += `<h${Math.min(4, m[1].length + 1)}>${inline(m[2])}</h${Math.min(4, m[1].length + 1)}>`;
+      else if ((m = linha.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) html += `<div class="li" style="padding-left:${8 + m[1].length * 6}px">${/\d/.test(m[2]) ? esc(m[2]) : '•'} ${inline(m[3])}</div>`;
+      else if (linha.trim()) html += `<p>${inline(linha)}</p>`;
+    }
+    return html + (bloco ? '</pre>' : '');
+  }
+
   function desenharPergunta() {
     const p = perguntaAtual(), card = $('pergunta');
     if (Date.now() < enviadaAte) return;
     if (!p) { card.hidden = true; mostrando = null; return; }
-    if (!mostrando || mostrando.ficha !== p.ficha) { mostrando = p; passo = 0; respostas = {}; marcadas = new Set(); if (expandida) irPara('cena'); }
-    const q = p.questions[passo] || {};
-    card.hidden = false; card.className = '';
-    $('pqCabeca').textContent = q.header || 'Pergunta';
-    $('pqSessao').textContent = p.name || '';
-    $('pqTexto').textContent = q.question || '';
-    $('pqPasso').textContent = p.questions.length > 1 ? `${passo + 1} de ${p.questions.length}` : '';
-    $('pqEnviar').hidden = !q.multiSelect;
-    const box = $('pqOpcoes'); box.textContent = '';
-    for (const o of q.options || []) {
-      const b = document.createElement('button');
-      const t = document.createElement('b'); t.textContent = o.label; b.appendChild(t);
-      if (o.description) { const d = document.createElement('small'); d.textContent = o.description; b.title = o.description; b.appendChild(d); }
-      if (marcadas.has(o.label)) b.classList.add('marcada');
-      b.addEventListener('click', () => {
-        if (q.multiSelect) { marcadas.has(o.label) ? marcadas.delete(o.label) : marcadas.add(o.label); b.classList.toggle('marcada'); }
-        else escolher(o.label);
-      });
-      box.appendChild(b);
+    if (!mostrando || mostrando.ficha !== p.ficha) {
+      mostrando = p; passo = 0; respostas = {}; marcadas = new Set(); negando = false; vistoAberto = expandida;
+      if (expandida) irPara('cena');
     }
-    tempo();
+    card.hidden = false; card.className = 'tipo-' + (p.tipo || 'pergunta'); card.textContent = '';
+    const topo = el('div', 'topo'), corpo = el('div', 'corpo'), rodape = el('div', 'rodape');
+    card.append(topo, corpo, rodape);
+    const tempo = el('span', 'tempo'); tempo.id = 'pqTempo';
+
+    if (p.tipo === 'permissao') {
+      topo.append(el('span', 'chip amarelo', 'Permissão'), el('span', 'sessao', p.name || ''), tempo);
+      const d = p.detalhes || {};
+      corpo.append(el('div', 'titulo', (NOME_FERRAMENTA[p.ferramenta] || p.ferramenta || 'Ferramenta') + '?'));
+      if (d.description) corpo.append(el('div', 'desc', d.description));
+      const alvo = d.command || d.file_path || d.path || d.url || d.pattern || d.prompt || d.entrada;
+      if (alvo) corpo.append(el('pre', 'alvo', alvo));
+      if (d.novo) corpo.append(el('pre', 'alvo novo', d.novo));
+      if (negando) {
+        const motivo = el('input', 'texto'); motivo.placeholder = 'Por quê? Diga ao Claude o que fazer (opcional)'; motivo.id = 'pqMotivo';
+        motivo.addEventListener('keydown', (e) => { if (e.key === 'Enter') decidir('deny', motivo.value); });
+        corpo.append(motivo); setTimeout(() => motivo.focus(), 50);
+        rodape.append(botao('Negar', 'acao negar', () => decidir('deny', motivo.value)), botao('Voltar', 'acao', () => { negando = false; desenharPergunta(); }));
+      } else {
+        rodape.append(botao('Permitir', 'acao permitir', () => decidir('allow')), botao('Negar…', 'acao negar', () => { negando = true; pedirFoco(); desenharPergunta(); }));
+      }
+      rodape.append(el('span', 'passo'), irSessao());
+    } else if (p.tipo === 'plano') {
+      topo.append(el('span', 'chip roxo', 'Plano'), el('span', 'sessao', p.name || ''));
+      const md = el('div', 'plano'); md.innerHTML = markdown(p.plano); corpo.append(md);
+      rodape.append(el('span', 'passo', 'Aprove ou peça mudanças na sessão'), irSessao());
+    } else {
+      const q = p.questions[passo] || {};
+      topo.append(el('span', 'chip', q.header || 'Pergunta'), el('span', 'sessao', p.name || ''), tempo);
+      corpo.append(el('div', 'titulo', q.question || ''));
+      const box = el('div', 'opcoes');
+      for (const o of q.options || []) {
+        const b = el('button'); b.appendChild(el('b', null, o.label));
+        if (o.description) { b.appendChild(el('small', null, o.description)); b.title = o.description; }
+        if (marcadas.has(o.label)) b.classList.add('marcada');
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (q.multiSelect) { marcadas.has(o.label) ? marcadas.delete(o.label) : marcadas.add(o.label); b.classList.toggle('marcada'); }
+          else escolher(o.label);
+        });
+        box.appendChild(b);
+      }
+      corpo.append(box);
+      const livre = el('input', 'texto'); livre.placeholder = 'Outra resposta… (Enter envia)'; livre.id = 'pqLivre';
+      livre.addEventListener('focus', pedirFoco);
+      livre.addEventListener('keydown', (e) => { if (e.key === 'Enter' && livre.value.trim()) escolher(livre.value.trim()); });
+      corpo.append(livre);
+      if (q.multiSelect) rodape.append(botao('Responder', 'acao', () => { if (marcadas.size) escolher([...marcadas].join(', ')); }));
+      rodape.append(el('span', 'passo', p.questions.length > 1 ? `${passo + 1} de ${p.questions.length}` : ''), irSessao());
+    }
+    tempo.textContent = '';
+    contar();
+  }
+  // digitar precisa da janela com foco: fixa a ilha aberta
+  function pedirFoco() { if (!fixada) enviar({ tipo: 'fixar', sim: true }); }
+  function concluir(texto) {
+    const p = mostrando;
+    perguntas = perguntas.filter((x) => x.ficha !== p.ficha);
+    const card = $('pergunta'); card.className = 'enviada'; card.textContent = ''; card.appendChild(el('div', null, texto));
+    enviadaAte = Date.now() + 1500; mostrando = null;
+    setTimeout(desenharPergunta, 1500);
   }
   function escolher(valor) {
     const p = mostrando, q = p.questions[passo];
     respostas[q.question] = valor; marcadas = new Set();
     if (passo + 1 < p.questions.length) { passo++; desenharPergunta(); return; }
     enviar({ tipo: 'responder', sessao: p.sessao, ficha: p.ficha, answers: respostas });
-    perguntas = perguntas.filter((x) => x.ficha !== p.ficha);
-    const card = $('pergunta'); card.className = 'enviada'; card.textContent = '';
-    card.innerHTML = ''; const ok = document.createElement('div'); ok.textContent = '✓ Resposta enviada'; card.appendChild(ok);
-    enviadaAte = Date.now() + 1500;
-    setTimeout(() => { restaurarCartao(); desenharPergunta(); }, 1500);
+    concluir('✓ Resposta enviada');
   }
-  $('pqEnviar').addEventListener('click', () => { if (marcadas.size) escolher([...marcadas].join(', ')); });
-  const modelo = $('pergunta').innerHTML;
-  function restaurarCartao() {
-    const card = $('pergunta'); card.className = ''; card.innerHTML = modelo;
-    $('pqEnviar').addEventListener('click', () => { if (marcadas.size) escolher([...marcadas].join(', ')); });
-    card.querySelectorAll('.irSessao').forEach((b) => b.addEventListener('click', () => enviar({ tipo: 'abrir', sessao: (perguntaAtual() || mostrando || {}).sessao })));
+  function decidir(decisao, motivo) {
+    const p = mostrando;
+    enviar({ tipo: 'decidir', sessao: p.sessao, ficha: p.ficha, decisao, motivo: motivo || '' });
+    concluir(decisao === 'allow' ? '✓ Permitido' : '✕ Negado');
   }
-  function tempo() {
-    const p = perguntaAtual(); if (!p || !$('pqTempo')) return;
+  function soltar() {   // saiu da ilha sem responder: o pedido vai logo para o Claude
+    const p = mostrando;
+    if (!p || p.tipo === 'plano') return;
+    enviar({ tipo: 'soltar', sessao: p.sessao, ficha: p.ficha });
+    perguntas = perguntas.filter((x) => x.ficha !== p.ficha); mostrando = null; desenharPergunta();
+  }
+  function contar() {
+    const p = perguntaAtual(), t = $('pqTempo'); if (!p) return;
     const s = Math.max(0, Math.round(p.ate - Date.now() / 1000));
-    $('pqTempo').textContent = s > 0 ? `${s} s` : '';
+    if (t) t.textContent = p.tipo === 'plano' || s <= 0 ? '' : `${s} s`;
     if (s <= 0) { perguntas = perguntas.filter((x) => x !== p); desenharPergunta(); }
   }
-  setInterval(tempo, 500);
+  setInterval(contar, 500);
+
+  // ---------- HUNTINGS (caçadas) ----------
+  // Recompensa em hours pela prioridade; caçada aberta continua no dia seguinte ("↻ 2 d").
+  const HOURS = { baixa: 1, media: 2, alta: 4, urgente: 8 };
+  const COR = { baixa: '#71717a', media: '#60a5fa', alta: '#f59e0b', urgente: '#ef4444' };
+  const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
+  let prioridade = 'media', historico = false;
+  const mudarCacada = (m) => enviar(Object.assign({ tipo: 'cacada' }, m));
+  function hoursDesde(inicio) { return cacadas.filter((c) => c.feita && c.feita >= inicio).reduce((t, c) => t + (HOURS[c.prioridade] || 0), 0); }
+  function inicioSemana() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dia(d); }
+  function linhaCacada(c, hoje) {
+    const li = el('div', 'cacada' + (c.feita ? ' feita' : ''));
+    const marca = botao(c.feita ? '✓' : '', 'marca', () => mudarCacada({ acao: c.feita ? 'desfazer' : 'concluir', id: c.id }));
+    marca.style.borderColor = COR[c.prioridade];
+    li.append(marca, el('span', 'tit', c.titulo));
+    if (c.projeto) li.append(el('span', 'proj', c.projeto));
+    const atraso = c.feita ? 0 : diasEntre(c.criada || hoje, hoje);
+    if (atraso > 0) li.append(el('span', 'atraso', `↻ ${atraso} d`));
+    const h = el('span', 'hours', `${HOURS[c.prioridade] || 0} h`); h.style.color = COR[c.prioridade]; li.append(h);
+    li.append(botao('×', 'apagar', () => mudarCacada({ acao: 'apagar', id: c.id })));
+    return li;
+  }
+  function desenharCacadas() {
+    const hoje = dia(), lista = $('hLista'); lista.textContent = '';
+    const ordemP = { urgente: 0, alta: 1, media: 2, baixa: 3 };
+    $('hHist').textContent = historico ? 'Hoje' : 'Histórico';
+    $('hResumo').textContent = `Hoje: ${hoursDesde(hoje)} hours · semana: ${hoursDesde(inicioSemana())} hours · ${cacadas.filter((c) => !c.feita).length} caçadas abertas`;
+    if (!historico) {
+      const abertas = cacadas.filter((c) => !c.feita).sort((a, b) => ordemP[a.prioridade] - ordemP[b.prioridade] || (a.criada || '').localeCompare(b.criada || ''));
+      const feitas = cacadas.filter((c) => c.feita === hoje);
+      abertas.concat(feitas).forEach((c) => lista.append(linhaCacada(c, hoje)));
+      if (!abertas.length && !feitas.length) lista.append(el('div', 'vazio', 'Nenhuma caçada. Escreva acima ou peça ao Claude: /claude-sentinel:cacada'));
+      return;
+    }
+    const porDia = {};
+    cacadas.filter((c) => c.feita).forEach((c) => (porDia[c.feita] = porDia[c.feita] || []).push(c));
+    const dias = Object.keys(porDia).sort().reverse().slice(0, 30);
+    if (!dias.length) lista.append(el('div', 'vazio', 'Nenhuma caçada concluída ainda.'));
+    for (const d of dias) {
+      const total = porDia[d].reduce((t, c) => t + (HOURS[c.prioridade] || 0), 0);
+      const nome = new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+      lista.append(el('div', 'diaCab', `${d === hoje ? 'Hoje' : nome.charAt(0).toUpperCase() + nome.slice(1)} · ${total} hours`));
+      porDia[d].forEach((c) => lista.append(linhaCacada(c, hoje)));
+    }
+  }
+  $('hTitulo').addEventListener('focus', pedirFoco);
+  $('hTitulo').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.value.trim()) return;
+    mudarCacada({ acao: 'criar', titulo: e.target.value.trim(), prioridade }); e.target.value = '';
+  });
+  document.querySelectorAll('#hPrio button').forEach((b) => b.addEventListener('click', () => {
+    prioridade = b.dataset.p; document.querySelectorAll('#hPrio button').forEach((x) => x.classList.toggle('sel', x === b));
+  }));
+  $('hHist').addEventListener('click', () => { historico = !historico; desenharCacadas(); });
+
+  // ---------- PRs: abertos nos últimos 7 dias e mesclados hoje ----------
+  const CI = { SUCCESS: ['✓', '#4ade80', 'CI passou'], FAILURE: ['✕', '#ef4444', 'CI falhou'], ERROR: ['✕', '#ef4444', 'CI com erro'],
+    PENDING: ['●', '#fbbf24', 'CI rodando'], EXPECTED: ['●', '#fbbf24', 'CI esperando'] };
+  const REVISAO = { APPROVED: ['Aprovado', 'verde'], CHANGES_REQUESTED: ['Mudanças pedidas', 'vermelho'], REVIEW_REQUIRED: ['Aguardando revisão', 'cinza'] };
+  function gravidade(p) {   // problemas primeiro, mesclados por último
+    if (p.estado === 'MERGED') return 9;
+    if (p.ci === 'FAILURE' || p.ci === 'ERROR' || p.revisao === 'CHANGES_REQUESTED' || p.conflito) return 0;
+    if (p.revisao === 'APPROVED' && p.ci === 'SUCCESS') return 1;
+    return p.rascunho ? 3 : 2;
+  }
+  function desenharPRs() {
+    const lista = $('prLista'); lista.textContent = '';
+    const itens = (listaPRs.itens || []).slice().sort((a, b) => gravidade(a) - gravidade(b) || String(b.criado).localeCompare(String(a.criado)));
+    const abertos = itens.filter((p) => p.estado === 'OPEN').length, mesclados = itens.length - abertos;
+    const min = listaPRs.em ? Math.round((Date.now() / 1000 - listaPRs.em) / 60) : null;
+    $('prResumo').textContent = listaPRs.erro === 'sem-gh' ? 'Instale e faça login no GitHub CLI (gh) para ver seus PRs.'
+      : listaPRs.erro ? 'Não consegui consultar o GitHub agora.'
+      : !listaPRs.em ? 'Consultando o GitHub…'
+      : `${abertos} abertos (últimos 7 dias) · ${mesclados} mesclados hoje · atualizado ${min < 1 ? 'agora' : `há ${min} min`}`;
+    if (listaPRs.em && !itens.length) lista.append(el('div', 'vazio', 'Nenhum PR aberto nos últimos 7 dias.'));
+    for (const p of itens) {
+      const li = el('div', 'pr' + (p.estado === 'MERGED' ? ' mesclado' : ''));
+      const [ic, cor, dica] = p.estado === 'MERGED' ? ['⇣', '#a78bfa', 'Mesclado'] : CI[p.ci] || ['–', '#71717a', 'Sem CI'];
+      const s = el('span', 'ci', ic); s.style.color = cor; s.title = dica; li.append(s);
+      li.append(el('span', 'num', '#' + p.numero), el('span', 'tit', p.titulo), el('span', 'repo', String(p.repo).split('/').pop()));
+      if (p.estado === 'MERGED') li.append(el('span', 'selo roxo', 'Mesclado'));
+      else {
+        if (p.rascunho) li.append(el('span', 'selo cinza', 'Rascunho'));
+        if (p.conflito) li.append(el('span', 'selo vermelho', 'Conflito'));
+        const r = REVISAO[p.revisao]; if (r && !p.rascunho) li.append(el('span', 'selo ' + r[1], r[0]));
+      }
+      li.title = `${p.repo}#${p.numero} · ${dica}`;
+      li.addEventListener('click', () => enviar({ tipo: 'abrirPR', url: p.url }));
+      lista.append(li);
+    }
+  }
+  $('prAtualizar').addEventListener('click', () => { listaPRs = {}; desenharPRs(); enviar({ tipo: 'atualizarPRs' }); });
 
   // ---------- conquistas ----------
   const MEDALHAS = [
@@ -640,12 +867,16 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     ['👹', 'Caçador de orcs', '100 orcs derrotados', (d) => d.orcs >= 100],
     ['💀', 'Flagelo dos orcs', '1.000 orcs derrotados', (d) => d.orcs >= 1000],
     ['🛡️', 'Incansável', '50 sessões terminadas', (d) => d.sessoes >= 50],
+    ['🏹', 'Caçador implacável', '100 hours de caçadas no ano', (d) => d.hours >= 100],
     ['👑', 'Mestre de armas', 'Chegar ao nível 10', (d) => d.nivel >= 10],
   ];
   function desenharConquistas() {
     const a = prs.abertos || {}, m = prs.mesclados || {};
     const orcs = progresso.orcs || 0, sessoes = progresso.sessoes || 0;
-    const xp = 50 * (a.ano || 0) + 100 * (m.ano || 0) + 10 * sessoes + orcs;
+    const ano = new Date().getFullYear() + '-01-01', mes = dia().slice(0, 8) + '01';
+    const hoursAno = hoursDesde(ano);
+    const xp = 50 * (a.ano || 0) + 100 * (m.ano || 0) + 10 * sessoes + orcs + 25 * hoursAno;
+    document.querySelectorAll('#cqPRs td[data-h]').forEach((td) => { td.textContent = hoursDesde({ semana: inicioSemana(), mes, ano }[td.dataset.h]); });
     const nivel = Math.max(1, Math.floor(Math.sqrt(xp / 100)));
     const base = 100 * nivel * nivel, prox = 100 * (nivel + 1) * (nivel + 1);
     $('cqNivel').textContent = `Nível ${nivel}`;
@@ -653,7 +884,7 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     $('cqXP').textContent = `${xp.toLocaleString('pt-BR')} / ${prox.toLocaleString('pt-BR')} XP`;
     document.querySelectorAll('#cqPRs td[data-k]').forEach((td) => { const [g, k] = td.dataset.k.split('.'); const v = (prs[g] || {})[k]; td.textContent = v == null ? '–' : v; });
     $('cqOrcs').textContent = orcs.toLocaleString('pt-BR'); $('cqSessoes').textContent = sessoes.toLocaleString('pt-BR');
-    const d = { mescladosAno: m.ano || 0, mescladosMes: m.mes || 0, abertosSemana: a.semana || 0, orcs, sessoes, nivel };
+    const d = { mescladosAno: m.ano || 0, mescladosMes: m.mes || 0, abertosSemana: a.semana || 0, orcs, sessoes, nivel, hours: hoursAno };
     const box = $('cqMedalhas'); box.textContent = '';
     for (const [ic, nome, desc, ok] of MEDALHAS) {
       const el = document.createElement('span'); el.className = 'medalha' + (ok(d) ? ' ganha' : ''); el.title = desc;
@@ -709,6 +940,8 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 
   window.ilha = {
     expandir(sim) {
+      if (!sim && expandida && vistoAberto && !fixada) soltar();
+      if (sim && mostrando) vistoAberto = true;
       expandida = !!sim;
       $('ilha').classList.toggle('compacta', !sim);
       if (sim && perguntaAtual()) irPara('cena');
@@ -719,12 +952,20 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
     layout(o) { document.documentElement.style.setProperty('--notch', ((o && o.notch) || 0) + 'px'); },
     perguntas(lista) {
       const ant = JSON.stringify(perguntas.map((p) => p.ficha));
-      perguntas = (lista || []).filter((p) => p && p.ficha && Array.isArray(p.questions) && p.questions.length).sort((a, b) => a.ate - b.ate);
+      const ok = (p) => p && p.ficha && (p.tipo === 'permissao' || p.tipo === 'plano' || (Array.isArray(p.questions) && p.questions.length));
+      // pergunta e permissão (com tempo correndo) antes do plano
+      perguntas = (lista || []).filter(ok).sort((a, b) => (a.tipo === 'plano') - (b.tipo === 'plano') || a.ate - b.ate);
       if (JSON.stringify(perguntas.map((p) => p.ficha)) !== ant) desenharPergunta();
     },
     uso(u) { uso = u || {}; if (pagina === 'uso') desenharUso(); },
     prs(p) { prs = p || {}; desenharConquistas(); },
     progresso(p) { progresso = p || {}; desenharConquistas(); },
+    listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
+    cacadas(d) {
+      const lista = (d && Array.isArray(d.cacadas)) ? d.cacadas.filter((c) => c && c.id && c.titulo) : [];
+      if (JSON.stringify(lista) === JSON.stringify(cacadas)) return;
+      cacadas = lista; if (pagina === 'huntings') desenharCacadas();
+    },
   };
   setInterval(() => { mini(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); }, 1000);
   window.ilha.expandir(false);

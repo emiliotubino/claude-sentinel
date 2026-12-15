@@ -9,7 +9,7 @@
   const fmt = (n) => n == null ? '–' : n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' bi' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi'
     : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : String(n);
   let expandida = false, fixada = false, pagina = 'cena';
-  let perguntas = [], prs = {}, progresso = {}, uso = {};
+  let perguntas = [], prs = {}, progresso = {}, uso = {}, cacadas = [], listaPRs = {};
 
   // ---------- abas ----------
   function irPara(pg) {
@@ -17,7 +17,7 @@
     document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.classList.toggle('ativa', b.dataset.pg === pg));
     document.querySelectorAll('.pg').forEach((s) => { s.hidden = s.id !== pg; });
     window.sentinela.pausar(!expandida || pg !== 'cena');
-    if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas();
+    if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('fechar').addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'fixar', sim: false }); });
@@ -26,7 +26,7 @@
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'conquistas', 'uso'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -37,60 +37,219 @@
     enviar({ tipo: 'abrir', sessao: p ? p.sessao : String(e.sessaoEsperando || '').replace(/^claude:/, '') });
   }));
 
-  // ---------- pergunta ----------
-  let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0;
+  // ---------- pedidos: pergunta, permissão, plano ----------
+  // Pergunta e permissão: o hook espera ~20 s a resposta. Plano: só leitura (aprovar é na sessão).
+  let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0, vistoAberto = false, negando = false;
   const perguntaAtual = () => perguntas[0] || null;
+  const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
+  const botao = (texto, cls, fn) => { const b = el('button', cls, texto); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
+  const irSessao = () => botao('Ir até a sessão ↗', 'irSessao', () => enviar({ tipo: 'abrir', sessao: (mostrando || {}).sessao }));
+  const NOME_FERRAMENTA = { Bash: 'Rodar comando', Edit: 'Editar arquivo', MultiEdit: 'Editar arquivo', Write: 'Criar arquivo',
+    Read: 'Ler arquivo', WebFetch: 'Abrir página', WebSearch: 'Pesquisar na web', NotebookEdit: 'Editar notebook' };
+
+  function markdown(txt) {   // o básico para ler um plano: títulos, listas, negrito, código
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+    let html = '', bloco = false;
+    for (const linha of String(txt).split('\n')) {
+      if (/^```/.test(linha)) { html += bloco ? '</pre>' : '<pre>'; bloco = !bloco; continue; }
+      if (bloco) { html += esc(linha) + '\n'; continue; }
+      let m;
+      if ((m = linha.match(/^(#{1,4})\s+(.*)/))) html += `<h${Math.min(4, m[1].length + 1)}>${inline(m[2])}</h${Math.min(4, m[1].length + 1)}>`;
+      else if ((m = linha.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) html += `<div class="li" style="padding-left:${8 + m[1].length * 6}px">${/\d/.test(m[2]) ? esc(m[2]) : '•'} ${inline(m[3])}</div>`;
+      else if (linha.trim()) html += `<p>${inline(linha)}</p>`;
+    }
+    return html + (bloco ? '</pre>' : '');
+  }
+
   function desenharPergunta() {
     const p = perguntaAtual(), card = $('pergunta');
     if (Date.now() < enviadaAte) return;
     if (!p) { card.hidden = true; mostrando = null; return; }
-    if (!mostrando || mostrando.ficha !== p.ficha) { mostrando = p; passo = 0; respostas = {}; marcadas = new Set(); if (expandida) irPara('cena'); }
-    const q = p.questions[passo] || {};
-    card.hidden = false; card.className = '';
-    $('pqCabeca').textContent = q.header || 'Pergunta';
-    $('pqSessao').textContent = p.name || '';
-    $('pqTexto').textContent = q.question || '';
-    $('pqPasso').textContent = p.questions.length > 1 ? `${passo + 1} de ${p.questions.length}` : '';
-    $('pqEnviar').hidden = !q.multiSelect;
-    const box = $('pqOpcoes'); box.textContent = '';
-    for (const o of q.options || []) {
-      const b = document.createElement('button');
-      const t = document.createElement('b'); t.textContent = o.label; b.appendChild(t);
-      if (o.description) { const d = document.createElement('small'); d.textContent = o.description; b.title = o.description; b.appendChild(d); }
-      if (marcadas.has(o.label)) b.classList.add('marcada');
-      b.addEventListener('click', () => {
-        if (q.multiSelect) { marcadas.has(o.label) ? marcadas.delete(o.label) : marcadas.add(o.label); b.classList.toggle('marcada'); }
-        else escolher(o.label);
-      });
-      box.appendChild(b);
+    if (!mostrando || mostrando.ficha !== p.ficha) {
+      mostrando = p; passo = 0; respostas = {}; marcadas = new Set(); negando = false; vistoAberto = expandida;
+      if (expandida) irPara('cena');
     }
-    tempo();
+    card.hidden = false; card.className = 'tipo-' + (p.tipo || 'pergunta'); card.textContent = '';
+    const topo = el('div', 'topo'), corpo = el('div', 'corpo'), rodape = el('div', 'rodape');
+    card.append(topo, corpo, rodape);
+    const tempo = el('span', 'tempo'); tempo.id = 'pqTempo';
+
+    if (p.tipo === 'permissao') {
+      topo.append(el('span', 'chip amarelo', 'Permissão'), el('span', 'sessao', p.name || ''), tempo);
+      const d = p.detalhes || {};
+      corpo.append(el('div', 'titulo', (NOME_FERRAMENTA[p.ferramenta] || p.ferramenta || 'Ferramenta') + '?'));
+      if (d.description) corpo.append(el('div', 'desc', d.description));
+      const alvo = d.command || d.file_path || d.path || d.url || d.pattern || d.prompt || d.entrada;
+      if (alvo) corpo.append(el('pre', 'alvo', alvo));
+      if (d.novo) corpo.append(el('pre', 'alvo novo', d.novo));
+      if (negando) {
+        const motivo = el('input', 'texto'); motivo.placeholder = 'Por quê? Diga ao Claude o que fazer (opcional)'; motivo.id = 'pqMotivo';
+        motivo.addEventListener('keydown', (e) => { if (e.key === 'Enter') decidir('deny', motivo.value); });
+        corpo.append(motivo); setTimeout(() => motivo.focus(), 50);
+        rodape.append(botao('Negar', 'acao negar', () => decidir('deny', motivo.value)), botao('Voltar', 'acao', () => { negando = false; desenharPergunta(); }));
+      } else {
+        rodape.append(botao('Permitir', 'acao permitir', () => decidir('allow')), botao('Negar…', 'acao negar', () => { negando = true; pedirFoco(); desenharPergunta(); }));
+      }
+      rodape.append(el('span', 'passo'), irSessao());
+    } else if (p.tipo === 'plano') {
+      topo.append(el('span', 'chip roxo', 'Plano'), el('span', 'sessao', p.name || ''));
+      const md = el('div', 'plano'); md.innerHTML = markdown(p.plano); corpo.append(md);
+      rodape.append(el('span', 'passo', 'Aprove ou peça mudanças na sessão'), irSessao());
+    } else {
+      const q = p.questions[passo] || {};
+      topo.append(el('span', 'chip', q.header || 'Pergunta'), el('span', 'sessao', p.name || ''), tempo);
+      corpo.append(el('div', 'titulo', q.question || ''));
+      const box = el('div', 'opcoes');
+      for (const o of q.options || []) {
+        const b = el('button'); b.appendChild(el('b', null, o.label));
+        if (o.description) { b.appendChild(el('small', null, o.description)); b.title = o.description; }
+        if (marcadas.has(o.label)) b.classList.add('marcada');
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (q.multiSelect) { marcadas.has(o.label) ? marcadas.delete(o.label) : marcadas.add(o.label); b.classList.toggle('marcada'); }
+          else escolher(o.label);
+        });
+        box.appendChild(b);
+      }
+      corpo.append(box);
+      const livre = el('input', 'texto'); livre.placeholder = 'Outra resposta… (Enter envia)'; livre.id = 'pqLivre';
+      livre.addEventListener('focus', pedirFoco);
+      livre.addEventListener('keydown', (e) => { if (e.key === 'Enter' && livre.value.trim()) escolher(livre.value.trim()); });
+      corpo.append(livre);
+      if (q.multiSelect) rodape.append(botao('Responder', 'acao', () => { if (marcadas.size) escolher([...marcadas].join(', ')); }));
+      rodape.append(el('span', 'passo', p.questions.length > 1 ? `${passo + 1} de ${p.questions.length}` : ''), irSessao());
+    }
+    tempo.textContent = '';
+    contar();
+  }
+  // digitar precisa da janela com foco: fixa a ilha aberta
+  function pedirFoco() { if (!fixada) enviar({ tipo: 'fixar', sim: true }); }
+  function concluir(texto) {
+    const p = mostrando;
+    perguntas = perguntas.filter((x) => x.ficha !== p.ficha);
+    const card = $('pergunta'); card.className = 'enviada'; card.textContent = ''; card.appendChild(el('div', null, texto));
+    enviadaAte = Date.now() + 1500; mostrando = null;
+    setTimeout(desenharPergunta, 1500);
   }
   function escolher(valor) {
     const p = mostrando, q = p.questions[passo];
     respostas[q.question] = valor; marcadas = new Set();
     if (passo + 1 < p.questions.length) { passo++; desenharPergunta(); return; }
     enviar({ tipo: 'responder', sessao: p.sessao, ficha: p.ficha, answers: respostas });
-    perguntas = perguntas.filter((x) => x.ficha !== p.ficha);
-    const card = $('pergunta'); card.className = 'enviada'; card.textContent = '';
-    card.innerHTML = ''; const ok = document.createElement('div'); ok.textContent = '✓ Resposta enviada'; card.appendChild(ok);
-    enviadaAte = Date.now() + 1500;
-    setTimeout(() => { restaurarCartao(); desenharPergunta(); }, 1500);
+    concluir('✓ Resposta enviada');
   }
-  $('pqEnviar').addEventListener('click', () => { if (marcadas.size) escolher([...marcadas].join(', ')); });
-  const modelo = $('pergunta').innerHTML;
-  function restaurarCartao() {
-    const card = $('pergunta'); card.className = ''; card.innerHTML = modelo;
-    $('pqEnviar').addEventListener('click', () => { if (marcadas.size) escolher([...marcadas].join(', ')); });
-    card.querySelectorAll('.irSessao').forEach((b) => b.addEventListener('click', () => enviar({ tipo: 'abrir', sessao: (perguntaAtual() || mostrando || {}).sessao })));
+  function decidir(decisao, motivo) {
+    const p = mostrando;
+    enviar({ tipo: 'decidir', sessao: p.sessao, ficha: p.ficha, decisao, motivo: motivo || '' });
+    concluir(decisao === 'allow' ? '✓ Permitido' : '✕ Negado');
   }
-  function tempo() {
-    const p = perguntaAtual(); if (!p || !$('pqTempo')) return;
+  function soltar() {   // saiu da ilha sem responder: o pedido vai logo para o Claude
+    const p = mostrando;
+    if (!p || p.tipo === 'plano') return;
+    enviar({ tipo: 'soltar', sessao: p.sessao, ficha: p.ficha });
+    perguntas = perguntas.filter((x) => x.ficha !== p.ficha); mostrando = null; desenharPergunta();
+  }
+  function contar() {
+    const p = perguntaAtual(), t = $('pqTempo'); if (!p) return;
     const s = Math.max(0, Math.round(p.ate - Date.now() / 1000));
-    $('pqTempo').textContent = s > 0 ? `${s} s` : '';
+    if (t) t.textContent = p.tipo === 'plano' || s <= 0 ? '' : `${s} s`;
     if (s <= 0) { perguntas = perguntas.filter((x) => x !== p); desenharPergunta(); }
   }
-  setInterval(tempo, 500);
+  setInterval(contar, 500);
+
+  // ---------- HUNTINGS (caçadas) ----------
+  // Recompensa em hours pela prioridade; caçada aberta continua no dia seguinte ("↻ 2 d").
+  const HOURS = { baixa: 1, media: 2, alta: 4, urgente: 8 };
+  const COR = { baixa: '#71717a', media: '#60a5fa', alta: '#f59e0b', urgente: '#ef4444' };
+  const dia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const diasEntre = (a, b) => Math.round((new Date(b + 'T12:00') - new Date(a + 'T12:00')) / 86400000);
+  let prioridade = 'media', historico = false;
+  const mudarCacada = (m) => enviar(Object.assign({ tipo: 'cacada' }, m));
+  function hoursDesde(inicio) { return cacadas.filter((c) => c.feita && c.feita >= inicio).reduce((t, c) => t + (HOURS[c.prioridade] || 0), 0); }
+  function inicioSemana() { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return dia(d); }
+  function linhaCacada(c, hoje) {
+    const li = el('div', 'cacada' + (c.feita ? ' feita' : ''));
+    const marca = botao(c.feita ? '✓' : '', 'marca', () => mudarCacada({ acao: c.feita ? 'desfazer' : 'concluir', id: c.id }));
+    marca.style.borderColor = COR[c.prioridade];
+    li.append(marca, el('span', 'tit', c.titulo));
+    if (c.projeto) li.append(el('span', 'proj', c.projeto));
+    const atraso = c.feita ? 0 : diasEntre(c.criada || hoje, hoje);
+    if (atraso > 0) li.append(el('span', 'atraso', `↻ ${atraso} d`));
+    const h = el('span', 'hours', `${HOURS[c.prioridade] || 0} h`); h.style.color = COR[c.prioridade]; li.append(h);
+    li.append(botao('×', 'apagar', () => mudarCacada({ acao: 'apagar', id: c.id })));
+    return li;
+  }
+  function desenharCacadas() {
+    const hoje = dia(), lista = $('hLista'); lista.textContent = '';
+    const ordemP = { urgente: 0, alta: 1, media: 2, baixa: 3 };
+    $('hHist').textContent = historico ? 'Hoje' : 'Histórico';
+    $('hResumo').textContent = `Hoje: ${hoursDesde(hoje)} hours · semana: ${hoursDesde(inicioSemana())} hours · ${cacadas.filter((c) => !c.feita).length} caçadas abertas`;
+    if (!historico) {
+      const abertas = cacadas.filter((c) => !c.feita).sort((a, b) => ordemP[a.prioridade] - ordemP[b.prioridade] || (a.criada || '').localeCompare(b.criada || ''));
+      const feitas = cacadas.filter((c) => c.feita === hoje);
+      abertas.concat(feitas).forEach((c) => lista.append(linhaCacada(c, hoje)));
+      if (!abertas.length && !feitas.length) lista.append(el('div', 'vazio', 'Nenhuma caçada. Escreva acima ou peça ao Claude: /claude-sentinel:cacada'));
+      return;
+    }
+    const porDia = {};
+    cacadas.filter((c) => c.feita).forEach((c) => (porDia[c.feita] = porDia[c.feita] || []).push(c));
+    const dias = Object.keys(porDia).sort().reverse().slice(0, 30);
+    if (!dias.length) lista.append(el('div', 'vazio', 'Nenhuma caçada concluída ainda.'));
+    for (const d of dias) {
+      const total = porDia[d].reduce((t, c) => t + (HOURS[c.prioridade] || 0), 0);
+      const nome = new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
+      lista.append(el('div', 'diaCab', `${d === hoje ? 'Hoje' : nome.charAt(0).toUpperCase() + nome.slice(1)} · ${total} hours`));
+      porDia[d].forEach((c) => lista.append(linhaCacada(c, hoje)));
+    }
+  }
+  $('hTitulo').addEventListener('focus', pedirFoco);
+  $('hTitulo').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || !e.target.value.trim()) return;
+    mudarCacada({ acao: 'criar', titulo: e.target.value.trim(), prioridade }); e.target.value = '';
+  });
+  document.querySelectorAll('#hPrio button').forEach((b) => b.addEventListener('click', () => {
+    prioridade = b.dataset.p; document.querySelectorAll('#hPrio button').forEach((x) => x.classList.toggle('sel', x === b));
+  }));
+  $('hHist').addEventListener('click', () => { historico = !historico; desenharCacadas(); });
+
+  // ---------- PRs: abertos nos últimos 7 dias e mesclados hoje ----------
+  const CI = { SUCCESS: ['✓', '#4ade80', 'CI passou'], FAILURE: ['✕', '#ef4444', 'CI falhou'], ERROR: ['✕', '#ef4444', 'CI com erro'],
+    PENDING: ['●', '#fbbf24', 'CI rodando'], EXPECTED: ['●', '#fbbf24', 'CI esperando'] };
+  const REVISAO = { APPROVED: ['Aprovado', 'verde'], CHANGES_REQUESTED: ['Mudanças pedidas', 'vermelho'], REVIEW_REQUIRED: ['Aguardando revisão', 'cinza'] };
+  function gravidade(p) {   // problemas primeiro, mesclados por último
+    if (p.estado === 'MERGED') return 9;
+    if (p.ci === 'FAILURE' || p.ci === 'ERROR' || p.revisao === 'CHANGES_REQUESTED' || p.conflito) return 0;
+    if (p.revisao === 'APPROVED' && p.ci === 'SUCCESS') return 1;
+    return p.rascunho ? 3 : 2;
+  }
+  function desenharPRs() {
+    const lista = $('prLista'); lista.textContent = '';
+    const itens = (listaPRs.itens || []).slice().sort((a, b) => gravidade(a) - gravidade(b) || String(b.criado).localeCompare(String(a.criado)));
+    const abertos = itens.filter((p) => p.estado === 'OPEN').length, mesclados = itens.length - abertos;
+    const min = listaPRs.em ? Math.round((Date.now() / 1000 - listaPRs.em) / 60) : null;
+    $('prResumo').textContent = listaPRs.erro === 'sem-gh' ? 'Instale e faça login no GitHub CLI (gh) para ver seus PRs.'
+      : listaPRs.erro ? 'Não consegui consultar o GitHub agora.'
+      : !listaPRs.em ? 'Consultando o GitHub…'
+      : `${abertos} abertos (últimos 7 dias) · ${mesclados} mesclados hoje · atualizado ${min < 1 ? 'agora' : `há ${min} min`}`;
+    if (listaPRs.em && !itens.length) lista.append(el('div', 'vazio', 'Nenhum PR aberto nos últimos 7 dias.'));
+    for (const p of itens) {
+      const li = el('div', 'pr' + (p.estado === 'MERGED' ? ' mesclado' : ''));
+      const [ic, cor, dica] = p.estado === 'MERGED' ? ['⇣', '#a78bfa', 'Mesclado'] : CI[p.ci] || ['–', '#71717a', 'Sem CI'];
+      const s = el('span', 'ci', ic); s.style.color = cor; s.title = dica; li.append(s);
+      li.append(el('span', 'num', '#' + p.numero), el('span', 'tit', p.titulo), el('span', 'repo', String(p.repo).split('/').pop()));
+      if (p.estado === 'MERGED') li.append(el('span', 'selo roxo', 'Mesclado'));
+      else {
+        if (p.rascunho) li.append(el('span', 'selo cinza', 'Rascunho'));
+        if (p.conflito) li.append(el('span', 'selo vermelho', 'Conflito'));
+        const r = REVISAO[p.revisao]; if (r && !p.rascunho) li.append(el('span', 'selo ' + r[1], r[0]));
+      }
+      li.title = `${p.repo}#${p.numero} · ${dica}`;
+      li.addEventListener('click', () => enviar({ tipo: 'abrirPR', url: p.url }));
+      lista.append(li);
+    }
+  }
+  $('prAtualizar').addEventListener('click', () => { listaPRs = {}; desenharPRs(); enviar({ tipo: 'atualizarPRs' }); });
 
   // ---------- conquistas ----------
   const MEDALHAS = [
@@ -100,12 +259,16 @@
     ['👹', 'Caçador de orcs', '100 orcs derrotados', (d) => d.orcs >= 100],
     ['💀', 'Flagelo dos orcs', '1.000 orcs derrotados', (d) => d.orcs >= 1000],
     ['🛡️', 'Incansável', '50 sessões terminadas', (d) => d.sessoes >= 50],
+    ['🏹', 'Caçador implacável', '100 hours de caçadas no ano', (d) => d.hours >= 100],
     ['👑', 'Mestre de armas', 'Chegar ao nível 10', (d) => d.nivel >= 10],
   ];
   function desenharConquistas() {
     const a = prs.abertos || {}, m = prs.mesclados || {};
     const orcs = progresso.orcs || 0, sessoes = progresso.sessoes || 0;
-    const xp = 50 * (a.ano || 0) + 100 * (m.ano || 0) + 10 * sessoes + orcs;
+    const ano = new Date().getFullYear() + '-01-01', mes = dia().slice(0, 8) + '01';
+    const hoursAno = hoursDesde(ano);
+    const xp = 50 * (a.ano || 0) + 100 * (m.ano || 0) + 10 * sessoes + orcs + 25 * hoursAno;
+    document.querySelectorAll('#cqPRs td[data-h]').forEach((td) => { td.textContent = hoursDesde({ semana: inicioSemana(), mes, ano }[td.dataset.h]); });
     const nivel = Math.max(1, Math.floor(Math.sqrt(xp / 100)));
     const base = 100 * nivel * nivel, prox = 100 * (nivel + 1) * (nivel + 1);
     $('cqNivel').textContent = `Nível ${nivel}`;
@@ -113,7 +276,7 @@
     $('cqXP').textContent = `${xp.toLocaleString('pt-BR')} / ${prox.toLocaleString('pt-BR')} XP`;
     document.querySelectorAll('#cqPRs td[data-k]').forEach((td) => { const [g, k] = td.dataset.k.split('.'); const v = (prs[g] || {})[k]; td.textContent = v == null ? '–' : v; });
     $('cqOrcs').textContent = orcs.toLocaleString('pt-BR'); $('cqSessoes').textContent = sessoes.toLocaleString('pt-BR');
-    const d = { mescladosAno: m.ano || 0, mescladosMes: m.mes || 0, abertosSemana: a.semana || 0, orcs, sessoes, nivel };
+    const d = { mescladosAno: m.ano || 0, mescladosMes: m.mes || 0, abertosSemana: a.semana || 0, orcs, sessoes, nivel, hours: hoursAno };
     const box = $('cqMedalhas'); box.textContent = '';
     for (const [ic, nome, desc, ok] of MEDALHAS) {
       const el = document.createElement('span'); el.className = 'medalha' + (ok(d) ? ' ganha' : ''); el.title = desc;
@@ -169,6 +332,8 @@
 
   window.ilha = {
     expandir(sim) {
+      if (!sim && expandida && vistoAberto && !fixada) soltar();
+      if (sim && mostrando) vistoAberto = true;
       expandida = !!sim;
       $('ilha').classList.toggle('compacta', !sim);
       if (sim && perguntaAtual()) irPara('cena');
@@ -179,12 +344,20 @@
     layout(o) { document.documentElement.style.setProperty('--notch', ((o && o.notch) || 0) + 'px'); },
     perguntas(lista) {
       const ant = JSON.stringify(perguntas.map((p) => p.ficha));
-      perguntas = (lista || []).filter((p) => p && p.ficha && Array.isArray(p.questions) && p.questions.length).sort((a, b) => a.ate - b.ate);
+      const ok = (p) => p && p.ficha && (p.tipo === 'permissao' || p.tipo === 'plano' || (Array.isArray(p.questions) && p.questions.length));
+      // pergunta e permissão (com tempo correndo) antes do plano
+      perguntas = (lista || []).filter(ok).sort((a, b) => (a.tipo === 'plano') - (b.tipo === 'plano') || a.ate - b.ate);
       if (JSON.stringify(perguntas.map((p) => p.ficha)) !== ant) desenharPergunta();
     },
     uso(u) { uso = u || {}; if (pagina === 'uso') desenharUso(); },
     prs(p) { prs = p || {}; desenharConquistas(); },
     progresso(p) { progresso = p || {}; desenharConquistas(); },
+    listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
+    cacadas(d) {
+      const lista = (d && Array.isArray(d.cacadas)) ? d.cacadas.filter((c) => c && c.id && c.titulo) : [];
+      if (JSON.stringify(lista) === JSON.stringify(cacadas)) return;
+      cacadas = lista; if (pagina === 'huntings') desenharCacadas();
+    },
   };
   setInterval(() => { mini(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); }, 1000);
   window.ilha.expandir(false);
