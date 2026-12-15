@@ -23,10 +23,35 @@ irmão [phonebox-claude-sentinel](https://github.com/emiliotubino/phonebox-claud
 
 Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode ou `xcode-select --install`).
 
+## Páginas da ilha aberta
+
+Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
+No topo há três abas (também trocam com rolagem lateral do trackpad):
+
+- **Cena:** a animação. Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
+  sessão (pelo link `claude://code/continue`, que não é documentado e pode mudar); no terminal ou editor, traz o
+  app para frente.
+- **Pergunta:** quando o Claude faz uma pergunta de múltipla escolha, ela aparece na ilha com as opções. Você tem
+  **60 s** para responder ali (o hook do plugin entrega a resposta ao Claude); depois disso a pergunta segue
+  normalmente para o Claude. Mude o tempo com a variável `CLAUDE_SENTINEL_ESPERA` (segundos).
+- **Conquistas:** nível e XP, seus PRs abertos e mesclados na semana, no mês e no ano (pelo GitHub CLI, `gh`, já
+  logado; consulta a cada 15 min), orcs derrotados, sessões terminadas e medalhas.
+  XP: PR aberto 50, PR mesclado 100, sessão terminada 10, orc 1. O nível n pede 100·n² XP.
+- **Uso:** limites de 5 horas e da semana do seu plano, com o tempo até reiniciar, e tokens de hoje, 7 e 30 dias.
+  - Os limites vêm da **status line** do plugin (`scripts/statusline.py`), que o Claude Code chama a cada resposta.
+    Configure em `~/.claude/settings.json` (o `/claude-sentinel:instalar` oferece fazer isso):
+    `"statusLine": {"type": "command", "command": "python3 ~/.claude-sentinel/statusline.py"}`.
+    Só aparecem para assinantes Pro/Max.
+  - Os tokens são somados dos registros do Claude Code em `~/.claude/projects/` (formato interno, pode mudar).
+
+Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub.
+
 ## Temas
 
 O clique direito na ilha tem **Tema**, para trocar o cenário e os personagens. O repositório traz o tema
 **Cavaleiro**. Dá para criar outros com folhas de sprites próprias:
+
+Os prompts prontos para gerar um tema numa IA de imagem estão em [docs/CRIAR-TEMA.md](docs/CRIAR-TEMA.md).
 
 1. Gere as folhas no mesmo padrão das do cavaleiro (`arte/imagens-originais/`): 4 quadros numa linha, alinhados pelos
    pés, virados para a direita (o inimigo para a esquerda), fundo magenta liso (`#FF00FF`). O fundo do cenário pode

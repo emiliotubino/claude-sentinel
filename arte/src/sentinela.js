@@ -251,7 +251,7 @@
     for (const s of sessions) {
       const b = lastStatus.get(s.id);
       if (s.status === 'waiting' && b !== 'waiting') ev.add(kindOf(s));
-      if (b === 'busy' && DONE.has(s.status)) { finished.set(s.id, { name: s.name, at: Date.now() }); ev.add('terminou'); }
+      if (b === 'busy' && DONE.has(s.status)) { finished.set(s.id, { name: s.name, at: Date.now() }); ev.add('terminou'); evento('sessoes', 1); }
       if (b && b !== 'busy' && s.status === 'busy') ev.add('inicio');
       if (s.status === 'busy' || s.status === 'waiting') finished.delete(s.id);
       lastStatus.set(s.id, s.status);
@@ -293,6 +293,10 @@
   }
   setInterval(() => { if (mode === 'idle') $('capT').textContent = IDLE_TEXT[idleAct]; }, 300);
   setInterval(refresh, 5000);
+  // XP: um orc derrotado a cada ciclo de luta enquanto alguma sessão trabalha
+  const evento = (tipo, n) => { try { if (window.sentinela && window.sentinela.aoEvento) window.sentinela.aoEvento(tipo, n); } catch (_) {} };
+  let lutando = 0;
+  setInterval(() => { if (mode === 'busy') { lutando += 1; if (lutando >= CYCLE) { lutando -= CYCLE; evento('orcs', 1); } } }, 1000);
   $('wrap').addEventListener('click', () => { if (finished.size) { finished.clear(); refresh(); } });
 
   // ---------- testes ----------
@@ -316,6 +320,7 @@
       esperando: sessions.filter((s) => s.status === 'waiting').length,
       trabalhando: sessions.filter((s) => s.status === 'busy').length,
       terminadas: finished.size,
+      sessaoEsperando: (sessions.find((s) => s.status === 'waiting') || {}).id || null,
     }),
     dispensar: () => { if (finished.size) { finished.clear(); refresh(); } },
     pausar: (sim) => { pausado = !!sim; },

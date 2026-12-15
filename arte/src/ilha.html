@@ -1,6 +1,42 @@
 <div id="ilha" class="compacta">
-  <div id="cena">
+  <nav id="abas">
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
+    <button id="fechar" title="Fechar">×</button>
+  </nav>
+  <section id="cena" class="pg">
 <!--CENA-->
-  </div>
+    <div id="pergunta" hidden>
+      <div class="topo"><span id="pqCabeca" class="chip"></span><span id="pqSessao"></span><span id="pqTempo"></span></div>
+      <div id="pqTexto"></div>
+      <div id="pqOpcoes"></div>
+      <div class="rodape"><button id="pqEnviar" hidden>Responder</button><span id="pqPasso"></span><button class="irSessao">Ir até a sessão ↗</button></div>
+    </div>
+    <button id="irCena" class="irSessao" hidden>Ir até a sessão ↗</button>
+  </section>
+  <section id="conquistas" class="pg" hidden>
+    <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>
+    <table id="cqPRs"><tr><th></th><th>Semana</th><th>Mês</th><th>Ano</th></tr>
+      <tr><td>PRs abertos</td><td data-k="abertos.semana">–</td><td data-k="abertos.mes">–</td><td data-k="abertos.ano">–</td></tr>
+      <tr><td>PRs mesclados</td><td data-k="mesclados.semana">–</td><td data-k="mesclados.mes">–</td><td data-k="mesclados.ano">–</td></tr>
+      <tr><td>Orcs derrotados</td><td colspan="3" id="cqOrcs">0</td></tr>
+      <tr><td>Sessões terminadas</td><td colspan="3" id="cqSessoes">0</td></tr>
+    </table>
+    <div id="cqMedalhas"></div>
+    <div id="cqAviso" class="sub"></div>
+  </section>
+  <section id="uso" class="pg" hidden>
+    <div class="limites">
+      <div class="lim"><div class="rot">Limite de 5 horas <span id="us5Rein" class="sub"></span></div><div class="barra"><i id="us5"></i></div><b id="us5Txt">–</b></div>
+      <div class="lim"><div class="rot">Limite da semana <span id="usSemRein" class="sub"></span></div><div class="barra"><i id="usSem"></i></div><b id="usSemTxt">–</b></div>
+      <div id="usAviso" class="sub"></div>
+    </div>
+    <table id="usTokens"><tr><th>Tokens</th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>
+      <tr><td>Gerados (saída)</td><td data-t="hoje.saida"></td><td data-t="semana.saida"></td><td data-t="mes.saida"></td></tr>
+      <tr><td>Enviados (entrada)</td><td data-t="hoje.entrada"></td><td data-t="semana.entrada"></td><td data-t="mes.entrada"></td></tr>
+      <tr><td>Lidos do cache</td><td data-t="hoje.cache"></td><td data-t="semana.cache"></td><td data-t="mes.cache"></td></tr>
+      <tr><td>Respostas</td><td data-t="hoje.respostas"></td><td data-t="semana.respostas"></td><td data-t="mes.respostas"></td></tr>
+    </table>
+    <div id="usSessao" class="sub"></div>
+  </section>
   <div id="mini"><img id="miniIcone" alt="" src="<!--ICONE-->"><span class="dir"><span id="miniTexto"></span><span id="ponto"></span></span></div>
 </div>

@@ -3,7 +3,7 @@
   "hooks": {
     "SessionStart":       [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
     "UserPromptSubmit":   [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
-    "PreToolUse":         [{ "matcher": "AskUserQuestion|ExitPlanMode", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
+    "PreToolUse":         [{ "matcher": "AskUserQuestion|ExitPlanMode", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 75 }] }],
     "PermissionRequest":  [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
     "Notification":       [{ "matcher": "permission_prompt|elicitation_dialog", "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
     "PostToolUse":        [{ "hooks": [{ "type": "command", "command": "python3", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/avisar.py"], "timeout": 5 }] }],
