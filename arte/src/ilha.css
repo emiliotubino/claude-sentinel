@@ -175,3 +175,19 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 .ebloco button.copiar { all: unset; cursor: pointer; flex: none; font-size: 10.5px; font-weight: 700; color: #a1a1aa; padding: 2px 7px; border-radius: 6px; background: #ffffff12; }
 .ebloco button.copiar:hover { color: #fafafa; background: #ffffff26; } .ebloco button.copiar.ok { color: #4ade80; }
 .eitem .nota { color: #fbbf24; font-size: 11px; }
+
+/* ---------- pilha de sessões da Cena ---------- */
+#pilha { position: absolute; top: 34px; left: 10px; bottom: 54px; width: 136px; z-index: 3; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+#pilha button.sess { all: unset; cursor: pointer; font-family: -apple-system, "SF Pro Text", sans-serif; display: flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 8px; flex: none;
+  background: #000000a8; border: 1px solid #ffffff22; color: #e4e4e7; font-size: 11px; font-weight: 600; }
+#pilha button.sess:hover { background: #000000d8; border-color: #ffffff55; }
+#pilha button.sess.sel { border-color: #fafafa; background: #27272ae8; color: #fafafa; }
+#pilha button.sess i { font-style: normal; width: 14px; text-align: center; font-weight: 900; flex: none; }
+#pilha button.sess span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pilha .busy i { color: #f87171; } #pilha .pergunta i { color: #60a5fa; } #pilha .permissao i { color: #fbbf24; }
+#pilha .plano i { color: #a78bfa; } #pilha .finished i { color: #4ade80; } #pilha .todas i { color: #a1a1aa; }
+#pilha .pergunta { --c: #60a5fa; } #pilha .permissao { --c: #fbbf24; } #pilha .plano { --c: #a78bfa; }
+#pilha .pergunta, #pilha .permissao, #pilha .plano { animation: pulsaPilha 1.2s ease-in-out infinite; }
+@keyframes pulsaPilha { 50% { border-color: var(--c); } }
+#cena.compilha #pergunta { left: 152px; border-left: 1px solid #27272a; }
+#ilha.compacta #pilha { display: none; }

@@ -36,14 +36,47 @@
   // clicar na ilha aberta a mantém aberta até clicar fora
   $('ilha').addEventListener('pointerdown', (e) => { if (expandida && !fixada && e.target.id !== 'fechar') enviar({ tipo: 'fixar', sim: true }); });
   document.querySelectorAll('.irSessao').forEach((b) => b.addEventListener('click', () => {
-    const p = perguntaAtual(), e = window.sentinela.estado();
-    enviar({ tipo: 'abrir', sessao: p ? p.sessao : String(e.sessaoEsperando || '').replace(/^claude:/, '') });
+    const p = perguntaAtual(), alvo = sessaoAlvo();
+    enviar({ tipo: 'abrir', sessao: p ? p.sessao : String((alvo || {}).id || '').replace(/^claude:/, '') });
   }));
+
+  // ---------- pilha de sessões ativas (à esquerda da Cena) ----------
+  // Com 2 ou mais sessões ativas, a pilha mostra cada uma; clicar foca a cena nela (clicar de novo volta a todas).
+  const ORDEM_ESTADO = { pergunta: 0, permissao: 0, plano: 1, busy: 2, finished: 3, idle: 4 };
+  const ICONE_ESTADO = { pergunta: '?', permissao: '!', plano: '📜', busy: '⚔', finished: '✓', idle: '·' };
+  const DICA_ESTADO = { pergunta: 'tem uma pergunta', permissao: 'pede permissão', plano: 'quer aprovar um plano', busy: 'trabalhando', finished: 'terminou', idle: 'parada' };
+  const focoAtual = () => window.sentinela.estado().foco;
+  function sessaoAlvo() {   // a sessão do botão "Ir até a sessão": a focada, a que espera, a que trabalha, a mais recente
+    const lista = window.sentinela.sessoes(), foco = focoAtual();
+    if (foco) return lista.find((s) => s.id === foco) || null;
+    return [...lista].sort((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || String(b.at || '').localeCompare(String(a.at || '')))[0] || null;
+  }
+  function focar(id) { window.sentinela.focar(id); mostrando = null; desenharPergunta(); pilha(); }
+  let pilhaAntes = '';
+  function pilha() {
+    const ativas = window.sentinela.sessoes().filter((s) => s.estado !== 'idle')
+      .sort((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || String(a.name).localeCompare(String(b.name)));
+    const foco = focoAtual(), mostra = ativas.length >= 2 || (foco && ativas.length);
+    const chave = JSON.stringify([mostra, foco, ativas.map((s) => [s.id, s.estado, s.name])]);
+    $('cena').classList.toggle('compilha', !!mostra);
+    if (chave === pilhaAntes) return; pilhaAntes = chave;
+    const p = $('pilha'); p.hidden = !mostra; p.textContent = '';
+    if (!mostra) return;
+    const item = (id, icone, nome, estado, dica) => {
+      const b = el('button', 'sess ' + estado + (id === foco ? ' sel' : ''));
+      b.title = dica; b.append(el('i', null, icone), el('span', null, nome));
+      b.addEventListener('click', (e) => { e.stopPropagation(); focar(id === foco ? null : id); });
+      return b;
+    };
+    p.append(item(null, '◎', `Todas (${ativas.length})`, 'todas', 'Mostrar todas as sessões'));
+    if (!foco) p.lastChild.classList.add('sel');
+    for (const s of ativas) p.append(item(s.id, ICONE_ESTADO[s.estado], s.name, s.estado, `${s.name}: ${DICA_ESTADO[s.estado]}`));
+  }
 
   // ---------- pedidos: pergunta, permissão, plano ----------
   // Pergunta e permissão: o hook espera ~20 s a resposta. Plano: só leitura (aprovar é na sessão).
   let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0, vistoAberto = false, negando = false;
-  const perguntaAtual = () => perguntas[0] || null;
+  const perguntaAtual = () => { const f = focoAtual(); return (f ? perguntas.find((p) => 'claude:' + p.sessao === f) : perguntas[0]) || null; };
   const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
   const botao = (texto, cls, fn) => { const b = el('button', cls, texto); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
   const irSessao = () => botao('Ir até a sessão ↗', 'irSessao', () => enviar({ tipo: 'abrir', sessao: (mostrando || {}).sessao }));
@@ -325,7 +358,10 @@
     $('miniTexto').textContent = texto;
     $('ilha').classList.toggle('chama', e.mode === 'waiting');
     if (cor) $('ilha').style.setProperty('--cor-chama', cor);
-    $('irCena').hidden = !(e.mode === 'waiting' && e.sessaoEsperando) || !$('pergunta').hidden;
+    const alvo = sessaoAlvo();
+    $('irCena').hidden = !alvo || !$('pergunta').hidden;
+    if (alvo) $('irCena').title = 'Abrir a sessão ' + alvo.name;
+    pilha();
   }
 
   // ---------- placar da Cena: caçadas de hoje, PRs abertos, orcs de hoje ----------
@@ -401,6 +437,9 @@
       const ok = (p) => p && p.ficha && (p.tipo === 'permissao' || p.tipo === 'plano' || (Array.isArray(p.questions) && p.questions.length));
       // pergunta e permissão (com tempo correndo) antes do plano
       perguntas = (lista || []).filter(ok).sort((a, b) => (a.tipo === 'plano') - (b.tipo === 'plano') || a.ate - b.ate);
+      // pedido novo de outra sessão: a cena passa a focar nela
+      const antes = JSON.parse(ant), novo = perguntas.find((p) => !antes.includes(p.ficha) && p.tipo !== 'plano');
+      if (novo && focoAtual() && focoAtual() !== 'claude:' + novo.sessao) window.sentinela.focar('claude:' + novo.sessao);
       if (JSON.stringify(perguntas.map((p) => p.ficha)) !== ant) desenharPergunta();
     },
     uso(u) { uso = u || {}; if (pagina === 'uso') desenharUso(); },

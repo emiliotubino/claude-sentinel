@@ -242,7 +242,7 @@
     plano: ['O Claude quer aprovar um plano!', 'querem aprovar planos!'],
   };
   const IDLE_TEXT = { get afia() { return CFG.textos.afia; }, get escudo() { return CFG.textos.escudo; } };
-  let sessions = [];
+  let sessions = [], foco = null;   // foco: id da sessão escolhida na pilha da ilha (null = todas)
   const lastStatus = new Map(), finished = new Map(), DONE = new Set(['idle', 'completed', 'stopped']);
 
   function update(list) {
@@ -262,10 +262,13 @@
 
   function refresh() {
     for (const [id, f] of finished) if (Date.now() - f.at > FINISH_MINUTES * 60000) finished.delete(id);
-    const waiting = sessions.filter((s) => s.status === 'waiting').sort((a, b) => PRIORITY.indexOf(kindOf(a)) - PRIORITY.indexOf(kindOf(b)));
-    const busy = sessions.filter((s) => s.status === 'busy');
+    if (foco && !sessions.some((s) => s.id === foco)) foco = null;
+    const vis = foco ? sessions.filter((s) => s.id === foco) : sessions;
+    const fin = foco ? new Map([...finished].filter(([id]) => id === foco)) : finished;
+    const waiting = vis.filter((s) => s.status === 'waiting').sort((a, b) => PRIORITY.indexOf(kindOf(a)) - PRIORITY.indexOf(kindOf(b)));
+    const busy = vis.filter((s) => s.status === 'busy');
     const t = performance.now() / 1000;
-    mode = waiting.length ? 'waiting' : finished.size ? 'finished' : busy.length ? 'busy' : 'idle';
+    mode = waiting.length ? 'waiting' : fin.size ? 'finished' : busy.length ? 'busy' : 'idle';
     if (mode !== lastMode) { stateSince = t; if (mode === 'busy') { fightStart = t; lastHit = -1; } if (mode === 'idle') idleSince = t; lastMode = mode; }
     if (mode === 'waiting' && REPEAT_SECONDS > 0 && lastAlert && Date.now() - lastAlert > REPEAT_SECONDS * 1000) play(kindOf(waiting[0]));
     showMute();
@@ -279,7 +282,7 @@
       $('capS').textContent = waiting.map((s) => s.waitingFor ? `${s.name} — ${s.waitingFor}` : s.name).join(' · ');
     } else if (mode === 'finished') {
       hud.className = 'done';
-      const names = [...finished.values()].map((f) => f.name);
+      const names = [...fin.values()].map((f) => f.name);
       $('capT').textContent = names.length === 1 ? `${CFG.textos.vitoria} Missão cumprida!` : `${CFG.textos.vitoria} ${names.length} missões cumpridas!`;
       $('capS').textContent = names.join(' · ') + ' — toque para dispensar';
     } else if (mode === 'busy') {
@@ -296,7 +299,7 @@
   // XP: um orc derrotado a cada ciclo de luta enquanto alguma sessão trabalha
   const evento = (tipo, n) => { try { if (window.sentinela && window.sentinela.aoEvento) window.sentinela.aoEvento(tipo, n); } catch (_) {} };
   let lutando = 0;
-  setInterval(() => { if (mode === 'busy') { lutando += 1; if (lutando >= CYCLE) { lutando -= CYCLE; evento('orcs', 1); } } }, 1000);
+  setInterval(() => { if (sessions.some((s) => s.status === 'busy')) { lutando += 1; if (lutando >= CYCLE) { lutando -= CYCLE; evento('orcs', 1); } } }, 1000);
   $('wrap').addEventListener('click', () => { if (finished.size) { finished.clear(); refresh(); } });
 
   // ---------- testes ----------
@@ -320,8 +323,13 @@
       esperando: sessions.filter((s) => s.status === 'waiting').length,
       trabalhando: sessions.filter((s) => s.status === 'busy').length,
       terminadas: finished.size,
-      sessaoEsperando: (sessions.find((s) => s.status === 'waiting') || {}).id || null,
+      sessaoEsperando: ((foco ? sessions.filter((s) => s.id === foco) : sessions).find((s) => s.status === 'waiting') || {}).id || null,
+      foco,
     }),
+    // cada sessão com o seu estado: pergunta | permissao | plano | busy | finished | idle
+    sessoes: () => sessions.map((s) => ({ id: s.id, name: s.name, at: s.at, waitingFor: s.waitingFor,
+      estado: s.status === 'waiting' ? kindOf(s) : s.status === 'busy' ? 'busy' : finished.has(s.id) ? 'finished' : 'idle' })),
+    focar: (id) => { foco = id || null; refresh(); },
     dispensar: () => { if (finished.size) { finished.clear(); refresh(); } },
     pausar: (sim) => { pausado = !!sim; },
     som: (kind) => play(kind),

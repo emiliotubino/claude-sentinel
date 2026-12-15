@@ -31,9 +31,12 @@ Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (c
 No topo há seis abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
-  derrotados hoje (clique para ir à aba de cada um). Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
-  sessão (pelo link `claude://code/continue`, que não é documentado e pode mudar); no terminal ou editor, traz o
-  app para frente.
+  derrotados hoje (clique para ir à aba de cada um). Com duas ou mais sessões ativas (trabalhando, com pedido ou
+  recém-terminadas), uma pilha à esquerda mostra cada uma com o seu estado: clique numa para a cena (e o pedido)
+  mostrar só ela; **Todas** volta ao geral. Um pedido novo de outra sessão muda o foco para ela.
+  **Ir até a sessão ↗** fica sempre no canto: vai para a sessão focada, senão a que espera você, a que trabalha ou
+  a mais recente. No app Claude abre a própria sessão (pelo link `claude://code/continue`, que não é documentado e
+  pode mudar); no terminal ou editor, traz o app para frente.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):
   - **Pergunta:** as opções, ou uma resposta escrita no campo "Outra resposta…";
   - **Permissão:** o comando ou arquivo, com **Permitir** e **Negar…** (o motivo escrito volta ao Claude);

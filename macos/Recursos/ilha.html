@@ -193,6 +193,22 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 .ebloco button.copiar { all: unset; cursor: pointer; flex: none; font-size: 10.5px; font-weight: 700; color: #a1a1aa; padding: 2px 7px; border-radius: 6px; background: #ffffff12; }
 .ebloco button.copiar:hover { color: #fafafa; background: #ffffff26; } .ebloco button.copiar.ok { color: #4ade80; }
 .eitem .nota { color: #fbbf24; font-size: 11px; }
+
+/* ---------- pilha de sessões da Cena ---------- */
+#pilha { position: absolute; top: 34px; left: 10px; bottom: 54px; width: 136px; z-index: 3; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; }
+#pilha button.sess { all: unset; cursor: pointer; font-family: -apple-system, "SF Pro Text", sans-serif; display: flex; align-items: center; gap: 6px; padding: 3px 7px; border-radius: 8px; flex: none;
+  background: #000000a8; border: 1px solid #ffffff22; color: #e4e4e7; font-size: 11px; font-weight: 600; }
+#pilha button.sess:hover { background: #000000d8; border-color: #ffffff55; }
+#pilha button.sess.sel { border-color: #fafafa; background: #27272ae8; color: #fafafa; }
+#pilha button.sess i { font-style: normal; width: 14px; text-align: center; font-weight: 900; flex: none; }
+#pilha button.sess span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pilha .busy i { color: #f87171; } #pilha .pergunta i { color: #60a5fa; } #pilha .permissao i { color: #fbbf24; }
+#pilha .plano i { color: #a78bfa; } #pilha .finished i { color: #4ade80; } #pilha .todas i { color: #a1a1aa; }
+#pilha .pergunta { --c: #60a5fa; } #pilha .permissao { --c: #fbbf24; } #pilha .plano { --c: #a78bfa; }
+#pilha .pergunta, #pilha .permissao, #pilha .plano { animation: pulsaPilha 1.2s ease-in-out infinite; }
+@keyframes pulsaPilha { 50% { border-color: var(--c); } }
+#cena.compilha #pergunta { left: 152px; border-left: 1px solid #27272a; }
+#ilha.compacta #pilha { display: none; }
 </style>
 <div id="ilha" class="compacta">
   <nav id="abas">
@@ -228,6 +244,7 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
       <button data-ir="prs" title="PRs abertos (últimos 7 dias)"><svg viewBox="0 0 16 16" width="13" height="13"><path fill="currentColor" d="M5 3.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm0 2.122a2.25 2.25 0 1 0-1.5 0v5.256a2.25 2.25 0 1 0 1.5 0Zm-.75 6.128a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5Zm7.5-6.128v5.256a2.25 2.25 0 1 0 1.5 0V5.5A2.5 2.5 0 0 0 10.75 3H9.56l.97-.97a.75.75 0 0 0-1.06-1.06L7.22 3.22a.75.75 0 0 0 0 1.06l2.25 2.25a.75.75 0 0 0 1.06-1.06l-.97-.97h1.19c.55 0 1 .45 1 1Zm.75 6.128a.75.75 0 1 1 0 1.5.75.75 0 0 1 0-1.5Z"/></svg><b id="plPRs">–</b></button>
       <button data-ir="conquistas" title="Orcs derrotados hoje"><i>💀</i><b id="plOrcs">0</b></button>
     </div>
+    <div id="pilha" hidden></div>
     <div id="pergunta" hidden></div>
     <button id="irCena" class="irSessao" hidden>Ir até a sessão ↗</button>
   </section>
@@ -526,7 +543,7 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
     plano: ['O Claude quer aprovar um plano!', 'querem aprovar planos!'],
   };
   const IDLE_TEXT = { get afia() { return CFG.textos.afia; }, get escudo() { return CFG.textos.escudo; } };
-  let sessions = [];
+  let sessions = [], foco = null;   // foco: id da sessão escolhida na pilha da ilha (null = todas)
   const lastStatus = new Map(), finished = new Map(), DONE = new Set(['idle', 'completed', 'stopped']);
 
   function update(list) {
@@ -546,10 +563,13 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 
   function refresh() {
     for (const [id, f] of finished) if (Date.now() - f.at > FINISH_MINUTES * 60000) finished.delete(id);
-    const waiting = sessions.filter((s) => s.status === 'waiting').sort((a, b) => PRIORITY.indexOf(kindOf(a)) - PRIORITY.indexOf(kindOf(b)));
-    const busy = sessions.filter((s) => s.status === 'busy');
+    if (foco && !sessions.some((s) => s.id === foco)) foco = null;
+    const vis = foco ? sessions.filter((s) => s.id === foco) : sessions;
+    const fin = foco ? new Map([...finished].filter(([id]) => id === foco)) : finished;
+    const waiting = vis.filter((s) => s.status === 'waiting').sort((a, b) => PRIORITY.indexOf(kindOf(a)) - PRIORITY.indexOf(kindOf(b)));
+    const busy = vis.filter((s) => s.status === 'busy');
     const t = performance.now() / 1000;
-    mode = waiting.length ? 'waiting' : finished.size ? 'finished' : busy.length ? 'busy' : 'idle';
+    mode = waiting.length ? 'waiting' : fin.size ? 'finished' : busy.length ? 'busy' : 'idle';
     if (mode !== lastMode) { stateSince = t; if (mode === 'busy') { fightStart = t; lastHit = -1; } if (mode === 'idle') idleSince = t; lastMode = mode; }
     if (mode === 'waiting' && REPEAT_SECONDS > 0 && lastAlert && Date.now() - lastAlert > REPEAT_SECONDS * 1000) play(kindOf(waiting[0]));
     showMute();
@@ -563,7 +583,7 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
       $('capS').textContent = waiting.map((s) => s.waitingFor ? `${s.name} — ${s.waitingFor}` : s.name).join(' · ');
     } else if (mode === 'finished') {
       hud.className = 'done';
-      const names = [...finished.values()].map((f) => f.name);
+      const names = [...fin.values()].map((f) => f.name);
       $('capT').textContent = names.length === 1 ? `${CFG.textos.vitoria} Missão cumprida!` : `${CFG.textos.vitoria} ${names.length} missões cumpridas!`;
       $('capS').textContent = names.join(' · ') + ' — toque para dispensar';
     } else if (mode === 'busy') {
@@ -580,7 +600,7 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
   // XP: um orc derrotado a cada ciclo de luta enquanto alguma sessão trabalha
   const evento = (tipo, n) => { try { if (window.sentinela && window.sentinela.aoEvento) window.sentinela.aoEvento(tipo, n); } catch (_) {} };
   let lutando = 0;
-  setInterval(() => { if (mode === 'busy') { lutando += 1; if (lutando >= CYCLE) { lutando -= CYCLE; evento('orcs', 1); } } }, 1000);
+  setInterval(() => { if (sessions.some((s) => s.status === 'busy')) { lutando += 1; if (lutando >= CYCLE) { lutando -= CYCLE; evento('orcs', 1); } } }, 1000);
   $('wrap').addEventListener('click', () => { if (finished.size) { finished.clear(); refresh(); } });
 
   // ---------- testes ----------
@@ -604,8 +624,13 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
       esperando: sessions.filter((s) => s.status === 'waiting').length,
       trabalhando: sessions.filter((s) => s.status === 'busy').length,
       terminadas: finished.size,
-      sessaoEsperando: (sessions.find((s) => s.status === 'waiting') || {}).id || null,
+      sessaoEsperando: ((foco ? sessions.filter((s) => s.id === foco) : sessions).find((s) => s.status === 'waiting') || {}).id || null,
+      foco,
     }),
+    // cada sessão com o seu estado: pergunta | permissao | plano | busy | finished | idle
+    sessoes: () => sessions.map((s) => ({ id: s.id, name: s.name, at: s.at, waitingFor: s.waitingFor,
+      estado: s.status === 'waiting' ? kindOf(s) : s.status === 'busy' ? 'busy' : finished.has(s.id) ? 'finished' : 'idle' })),
+    focar: (id) => { foco = id || null; refresh(); },
     dispensar: () => { if (finished.size) { finished.clear(); refresh(); } },
     pausar: (sim) => { pausado = !!sim; },
     som: (kind) => play(kind),
@@ -691,14 +716,47 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
   // clicar na ilha aberta a mantém aberta até clicar fora
   $('ilha').addEventListener('pointerdown', (e) => { if (expandida && !fixada && e.target.id !== 'fechar') enviar({ tipo: 'fixar', sim: true }); });
   document.querySelectorAll('.irSessao').forEach((b) => b.addEventListener('click', () => {
-    const p = perguntaAtual(), e = window.sentinela.estado();
-    enviar({ tipo: 'abrir', sessao: p ? p.sessao : String(e.sessaoEsperando || '').replace(/^claude:/, '') });
+    const p = perguntaAtual(), alvo = sessaoAlvo();
+    enviar({ tipo: 'abrir', sessao: p ? p.sessao : String((alvo || {}).id || '').replace(/^claude:/, '') });
   }));
+
+  // ---------- pilha de sessões ativas (à esquerda da Cena) ----------
+  // Com 2 ou mais sessões ativas, a pilha mostra cada uma; clicar foca a cena nela (clicar de novo volta a todas).
+  const ORDEM_ESTADO = { pergunta: 0, permissao: 0, plano: 1, busy: 2, finished: 3, idle: 4 };
+  const ICONE_ESTADO = { pergunta: '?', permissao: '!', plano: '📜', busy: '⚔', finished: '✓', idle: '·' };
+  const DICA_ESTADO = { pergunta: 'tem uma pergunta', permissao: 'pede permissão', plano: 'quer aprovar um plano', busy: 'trabalhando', finished: 'terminou', idle: 'parada' };
+  const focoAtual = () => window.sentinela.estado().foco;
+  function sessaoAlvo() {   // a sessão do botão "Ir até a sessão": a focada, a que espera, a que trabalha, a mais recente
+    const lista = window.sentinela.sessoes(), foco = focoAtual();
+    if (foco) return lista.find((s) => s.id === foco) || null;
+    return [...lista].sort((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || String(b.at || '').localeCompare(String(a.at || '')))[0] || null;
+  }
+  function focar(id) { window.sentinela.focar(id); mostrando = null; desenharPergunta(); pilha(); }
+  let pilhaAntes = '';
+  function pilha() {
+    const ativas = window.sentinela.sessoes().filter((s) => s.estado !== 'idle')
+      .sort((a, b) => ORDEM_ESTADO[a.estado] - ORDEM_ESTADO[b.estado] || String(a.name).localeCompare(String(b.name)));
+    const foco = focoAtual(), mostra = ativas.length >= 2 || (foco && ativas.length);
+    const chave = JSON.stringify([mostra, foco, ativas.map((s) => [s.id, s.estado, s.name])]);
+    $('cena').classList.toggle('compilha', !!mostra);
+    if (chave === pilhaAntes) return; pilhaAntes = chave;
+    const p = $('pilha'); p.hidden = !mostra; p.textContent = '';
+    if (!mostra) return;
+    const item = (id, icone, nome, estado, dica) => {
+      const b = el('button', 'sess ' + estado + (id === foco ? ' sel' : ''));
+      b.title = dica; b.append(el('i', null, icone), el('span', null, nome));
+      b.addEventListener('click', (e) => { e.stopPropagation(); focar(id === foco ? null : id); });
+      return b;
+    };
+    p.append(item(null, '◎', `Todas (${ativas.length})`, 'todas', 'Mostrar todas as sessões'));
+    if (!foco) p.lastChild.classList.add('sel');
+    for (const s of ativas) p.append(item(s.id, ICONE_ESTADO[s.estado], s.name, s.estado, `${s.name}: ${DICA_ESTADO[s.estado]}`));
+  }
 
   // ---------- pedidos: pergunta, permissão, plano ----------
   // Pergunta e permissão: o hook espera ~20 s a resposta. Plano: só leitura (aprovar é na sessão).
   let mostrando = null, passo = 0, respostas = {}, marcadas = new Set(), enviadaAte = 0, vistoAberto = false, negando = false;
-  const perguntaAtual = () => perguntas[0] || null;
+  const perguntaAtual = () => { const f = focoAtual(); return (f ? perguntas.find((p) => 'claude:' + p.sessao === f) : perguntas[0]) || null; };
   const el = (tag, cls, texto) => { const e = document.createElement(tag); if (cls) e.className = cls; if (texto != null) e.textContent = texto; return e; };
   const botao = (texto, cls, fn) => { const b = el('button', cls, texto); b.addEventListener('click', (e) => { e.stopPropagation(); fn(); }); return b; };
   const irSessao = () => botao('Ir até a sessão ↗', 'irSessao', () => enviar({ tipo: 'abrir', sessao: (mostrando || {}).sessao }));
@@ -980,7 +1038,10 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
     $('miniTexto').textContent = texto;
     $('ilha').classList.toggle('chama', e.mode === 'waiting');
     if (cor) $('ilha').style.setProperty('--cor-chama', cor);
-    $('irCena').hidden = !(e.mode === 'waiting' && e.sessaoEsperando) || !$('pergunta').hidden;
+    const alvo = sessaoAlvo();
+    $('irCena').hidden = !alvo || !$('pergunta').hidden;
+    if (alvo) $('irCena').title = 'Abrir a sessão ' + alvo.name;
+    pilha();
   }
 
   // ---------- placar da Cena: caçadas de hoje, PRs abertos, orcs de hoje ----------
@@ -1056,6 +1117,9 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
       const ok = (p) => p && p.ficha && (p.tipo === 'permissao' || p.tipo === 'plano' || (Array.isArray(p.questions) && p.questions.length));
       // pergunta e permissão (com tempo correndo) antes do plano
       perguntas = (lista || []).filter(ok).sort((a, b) => (a.tipo === 'plano') - (b.tipo === 'plano') || a.ate - b.ate);
+      // pedido novo de outra sessão: a cena passa a focar nela
+      const antes = JSON.parse(ant), novo = perguntas.find((p) => !antes.includes(p.ficha) && p.tipo !== 'plano');
+      if (novo && focoAtual() && focoAtual() !== 'claude:' + novo.sessao) window.sentinela.focar('claude:' + novo.sessao);
       if (JSON.stringify(perguntas.map((p) => p.ficha)) !== ant) desenharPergunta();
     },
     uso(u) { uso = u || {}; if (pagina === 'uso') desenharUso(); },
