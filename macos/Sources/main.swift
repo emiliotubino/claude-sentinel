@@ -765,7 +765,16 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             fixar(false)
             if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(u) }
         case "entrar":   // link da chamada (Meet, Zoom, Teams…)
-            if let u = corpo["url"] as? String, u.hasPrefix("https://"), let url = URL(string: u) { fixar(false); NSWorkspace.shared.open(url) }
+            // no Google Chrome (onde o Meet funciona melhor); sem o Chrome, no navegador padrão
+            if let u = corpo["url"] as? String, u.hasPrefix("https://"), let url = URL(string: u) {
+                fixar(false)
+                if let chrome = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.google.Chrome") {
+                    let config = NSWorkspace.OpenConfiguration(); config.activates = true
+                    NSWorkspace.shared.open([url], withApplicationAt: chrome, configuration: config) { _, erro in
+                        if erro != nil { DispatchQueue.main.async { NSWorkspace.shared.open(url) } }
+                    }
+                } else { NSWorkspace.shared.open(url) }
+            }
         case "calendario":   // abre o evento no app Calendário
             fixar(false)
             if let u = URL(string: "ical://") { NSWorkspace.shared.open(u) }

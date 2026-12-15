@@ -24,7 +24,7 @@
     if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
     if (pg === 'agenda') { desenharAgenda(); enviar({ tipo: 'agenda', acao: 'abrir' }); }
     if (pg === 'grimorio') { desenharGrimorio(); enviar({ tipo: 'grimorio', acao: 'abrir' }); }
-    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' });
+    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' || pg === 'agenda' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
@@ -483,21 +483,40 @@
     const faltam = comHora.filter((e) => e.fim > agora).length;
     $('aResumo').textContent = comHora.length ? `${comHora.length} reuniões · ${faltam ? faltam + ' pela frente' : 'todas já passaram'}` : '';
     if (!comHora.length) lista.append(el('div', 'avazio', 'Nenhuma reunião hoje. 🛡️ Dia livre para caçar.'));
+    let rolarPara = null;
     for (const e of comHora) {
       const li = el('div', 'ev'); li.style.setProperty('--c', e.cor);
-      const comeca = e.inicio - agora;
-      if (e.fim <= agora) li.classList.add('passou'); else if (comeca <= 0) li.classList.add('agora'); else if (comeca <= 600) li.classList.add('logo');
-      li.append(el('span', 'hora', `${hhmm(e.inicio)}–${hhmm(e.fim)}`), el('span', 'tit', e.titulo));
-      if (comeca <= 0 && e.fim > agora) li.append(el('span', 'selo verde', 'agora'));
+      const comeca = e.inicio - agora, dura = Math.round((e.fim - e.inicio) / 60), ativo = e.fim > agora;
+      if (!ativo) li.classList.add('passou'); else if (comeca <= 0) li.classList.add('agora'); else if (comeca <= 600) li.classList.add('logo');
+      if (ativo && !rolarPara) rolarPara = li;
+      const quando = el('div', 'quando'); quando.append(el('b', null, hhmm(e.inicio)), el('small', null, hhmm(e.fim)));
+      const corpo = el('div', 'corpo'), sub = el('div', 'sub');
+      sub.textContent = [dura >= 60 ? `${Math.floor(dura / 60)} h${dura % 60 ? ' ' + (dura % 60) + ' min' : ''}` : `${dura} min`,
+        plataforma(e.link), e.calendario].filter(Boolean).join(' · ');
+      corpo.append(el('div', 'tit', e.titulo), sub);
+      li.append(quando, corpo);
+      if (comeca <= 0 && ativo) li.append(el('span', 'selo verde', `agora · faltam ${Math.ceil((e.fim - agora) / 60)} min`));
       else if (comeca > 0 && comeca <= 3600) li.append(el('span', 'selo ' + (comeca <= 600 ? 'vermelho' : 'cinza'), `em ${Math.ceil(comeca / 60)} min`));
-      li.append(el('span', 'cal', e.calendario));
-      if (e.link && e.fim > agora) {
-        const b = el('button', 'entrar', 'Entrar ↗'); b.title = e.link;
-        b.addEventListener('click', (x) => { x.stopPropagation(); enviar({ tipo: 'agenda', acao: 'entrar', url: e.link }); }); li.append(b);
+      if (e.link && ativo) {
+        const entrar = () => enviar({ tipo: 'agenda', acao: 'entrar', url: e.link });
+        const b = el('button', 'entrar', 'Entrar ↗'); b.title = 'Abrir no Google Chrome: ' + e.link;
+        b.addEventListener('click', (x) => { x.stopPropagation(); entrar(); }); li.append(b);
+        li.classList.add('clicavel'); li.addEventListener('click', entrar);
       }
-      li.title = [e.titulo, e.local, e.calendario].filter(Boolean).join(' · ');
+      if (comeca <= 0 && ativo) {   // barra de quanto da reunião já passou
+        const barra = el('i', 'progresso'); barra.style.width = Math.min(100, (agora - e.inicio) / (e.fim - e.inicio) * 100) + '%'; li.append(barra);
+      }
+      li.title = [e.titulo, e.local, e.calendario, e.link && ativo ? 'Clique para entrar pelo Google Chrome' : ''].filter(Boolean).join(' · ');
       lista.append(li);
     }
+    if (rolarPara) requestAnimationFrame(() => { lista.scrollTop = Math.max(0, rolarPara.offsetTop - lista.offsetTop - 4); });
+  }
+  function plataforma(link) {
+    if (!link) return '';
+    const h = (() => { try { return new URL(link).hostname; } catch { return ''; } })();
+    for (const [chave, nome] of [['meet.google', 'Google Meet'], ['zoom.', 'Zoom'], ['teams.', 'Teams'], ['webex', 'Webex'], ['whereby', 'Whereby'], ['jitsi', 'Jitsi'], ['around', 'Around'], ['slack', 'Slack']])
+      if (h.includes(chave)) return nome;
+    return 'chamada';
   }
 
   // ---------- grimório: pedidos favoritos que abrem uma sessão nova do Claude ----------

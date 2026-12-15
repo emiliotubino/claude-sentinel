@@ -40,8 +40,8 @@ No topo há oito abas (também trocam com rolagem lateral do trackpad):
 - **Agenda:** as reuniões de hoje do app **Calendário do Mac** (inclui as contas Google, Outlook e iCloud
   adicionadas a ele em Ajustes do Sistema › Contas de Internet), com a cor de cada calendário. Eventos de dia
   inteiro ficam no topo; reuniões que você recusou ou canceladas não aparecem. A que está acontecendo fica azul, a
-  que começa em até 10 min fica laranja, e **Entrar ↗** abre o link da chamada (Meet, Zoom, Teams, Webex…, achado
-  no evento). Cinco minutos antes de cada reunião a pílula fechada avisa ("📅 Daily em 3 min"), e o placar da Cena
+  que começa em até 10 min fica laranja, e a lista já rola até a próxima. Clicar na reunião (ou em **Entrar ↗**) abre o
+  link da chamada (Meet, Zoom, Teams, Webex…, achado no evento) no **Google Chrome**; sem o Chrome, no navegador padrão. Cinco minutos antes de cada reunião a pílula fechada avisa ("📅 Daily em 3 min"), e o placar da Cena
   mostra a hora da próxima. Na primeira vez, clique em **Permitir acesso ao Calendário**: o macOS pergunta uma vez
   (como o app é assinado só no seu Mac, pode perguntar de novo depois de atualizar). Nada sai do seu Mac.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):

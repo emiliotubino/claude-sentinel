@@ -201,17 +201,24 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 .eitem .modo { flex: none; color: #a78bfa; font-weight: 700; }
 
 /* ---------- agenda (Calendário do Mac) ---------- */
-#agenda { display: flex; flex-direction: column; gap: 5px; padding: 6px 18px 10px; box-sizing: border-box; }
-.acab { display: flex; align-items: baseline; gap: 10px; } #aDia { color: #fafafa; font-weight: 700; font-size: 12.5px; }
+#agenda { display: flex; flex-direction: column; gap: 8px; padding: 8px 20px 14px; box-sizing: border-box; }
+.acab { display: flex; align-items: baseline; gap: 10px; } #aDia { color: #fafafa; font-weight: 700; font-size: 15px; }
 #aDiaTodo { display: flex; gap: 4px; flex-wrap: wrap; } #aDiaTodo:empty { display: none; }
-#aDiaTodo span { font-size: 10.5px; padding: 1px 7px; border-radius: 5px; background: #27272a; color: #d4d4d8; border-left: 3px solid var(--c); }
-#aLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
-.ev { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 7px; border-left: 3px solid var(--c); background: #0f0f12; }
-.ev .hora { flex: none; width: 82px; color: #a1a1aa; font-variant-numeric: tabular-nums; font-size: 11px; }
-.ev .tit { flex: 1; min-width: 0; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ev .cal { flex: none; color: #71717a; font-size: 10.5px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ev.passou { opacity: .45; } .ev.agora { background: #172554; } .ev.logo { background: #3b2508; }
-.ev .entrar { all: unset; cursor: pointer; flex: none; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #15803d; color: #fff; }
+#aDiaTodo span { font-size: 12px; padding: 3px 9px; border-radius: 5px; background: #27272a; color: #d4d4d8; border-left: 3px solid var(--c); }
+#aLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding-right: 2px; }
+.ev { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px;
+  border-left: 5px solid var(--c); background: #18181b; }
+.ev .quando { flex: none; width: 46px; display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.ev .quando b { color: #fafafa; font-size: 15px; } .ev .quando small { color: #a1a1aa; font-size: 11px; }
+.ev .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ev .tit { color: #fafafa; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .sub { color: #a1a1aa; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .selo { font-size: 11px; padding: 2px 8px; }
+.ev.passou { opacity: .5; } .ev.passou .tit { font-weight: 500; text-decoration: line-through; text-decoration-color: #52525b; }
+.ev.agora { background: #172554; box-shadow: inset 0 0 0 1px #3b82f6; } .ev.logo { background: #3b2508; box-shadow: inset 0 0 0 1px #f59e0b; }
+.ev.clicavel { cursor: pointer; } .ev.clicavel:hover { filter: brightness(1.25); }
+.ev .progresso { position: absolute; left: 0; bottom: 0; height: 3px; background: #60a5fa; }
+.ev .entrar { all: unset; cursor: pointer; flex: none; font-size: 12px; font-weight: 700; padding: 5px 12px; border-radius: 7px; background: #15803d; color: #fff; }
 .ev .entrar:hover { background: #16a34a; }
 .avazio { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; color: #a1a1aa; }
 
@@ -794,7 +801,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
     if (pg === 'agenda') { desenharAgenda(); enviar({ tipo: 'agenda', acao: 'abrir' }); }
     if (pg === 'grimorio') { desenharGrimorio(); enviar({ tipo: 'grimorio', acao: 'abrir' }); }
-    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' });
+    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' || pg === 'agenda' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
@@ -1253,21 +1260,40 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     const faltam = comHora.filter((e) => e.fim > agora).length;
     $('aResumo').textContent = comHora.length ? `${comHora.length} reuniões · ${faltam ? faltam + ' pela frente' : 'todas já passaram'}` : '';
     if (!comHora.length) lista.append(el('div', 'avazio', 'Nenhuma reunião hoje. 🛡️ Dia livre para caçar.'));
+    let rolarPara = null;
     for (const e of comHora) {
       const li = el('div', 'ev'); li.style.setProperty('--c', e.cor);
-      const comeca = e.inicio - agora;
-      if (e.fim <= agora) li.classList.add('passou'); else if (comeca <= 0) li.classList.add('agora'); else if (comeca <= 600) li.classList.add('logo');
-      li.append(el('span', 'hora', `${hhmm(e.inicio)}–${hhmm(e.fim)}`), el('span', 'tit', e.titulo));
-      if (comeca <= 0 && e.fim > agora) li.append(el('span', 'selo verde', 'agora'));
+      const comeca = e.inicio - agora, dura = Math.round((e.fim - e.inicio) / 60), ativo = e.fim > agora;
+      if (!ativo) li.classList.add('passou'); else if (comeca <= 0) li.classList.add('agora'); else if (comeca <= 600) li.classList.add('logo');
+      if (ativo && !rolarPara) rolarPara = li;
+      const quando = el('div', 'quando'); quando.append(el('b', null, hhmm(e.inicio)), el('small', null, hhmm(e.fim)));
+      const corpo = el('div', 'corpo'), sub = el('div', 'sub');
+      sub.textContent = [dura >= 60 ? `${Math.floor(dura / 60)} h${dura % 60 ? ' ' + (dura % 60) + ' min' : ''}` : `${dura} min`,
+        plataforma(e.link), e.calendario].filter(Boolean).join(' · ');
+      corpo.append(el('div', 'tit', e.titulo), sub);
+      li.append(quando, corpo);
+      if (comeca <= 0 && ativo) li.append(el('span', 'selo verde', `agora · faltam ${Math.ceil((e.fim - agora) / 60)} min`));
       else if (comeca > 0 && comeca <= 3600) li.append(el('span', 'selo ' + (comeca <= 600 ? 'vermelho' : 'cinza'), `em ${Math.ceil(comeca / 60)} min`));
-      li.append(el('span', 'cal', e.calendario));
-      if (e.link && e.fim > agora) {
-        const b = el('button', 'entrar', 'Entrar ↗'); b.title = e.link;
-        b.addEventListener('click', (x) => { x.stopPropagation(); enviar({ tipo: 'agenda', acao: 'entrar', url: e.link }); }); li.append(b);
+      if (e.link && ativo) {
+        const entrar = () => enviar({ tipo: 'agenda', acao: 'entrar', url: e.link });
+        const b = el('button', 'entrar', 'Entrar ↗'); b.title = 'Abrir no Google Chrome: ' + e.link;
+        b.addEventListener('click', (x) => { x.stopPropagation(); entrar(); }); li.append(b);
+        li.classList.add('clicavel'); li.addEventListener('click', entrar);
       }
-      li.title = [e.titulo, e.local, e.calendario].filter(Boolean).join(' · ');
+      if (comeca <= 0 && ativo) {   // barra de quanto da reunião já passou
+        const barra = el('i', 'progresso'); barra.style.width = Math.min(100, (agora - e.inicio) / (e.fim - e.inicio) * 100) + '%'; li.append(barra);
+      }
+      li.title = [e.titulo, e.local, e.calendario, e.link && ativo ? 'Clique para entrar pelo Google Chrome' : ''].filter(Boolean).join(' · ');
       lista.append(li);
     }
+    if (rolarPara) requestAnimationFrame(() => { lista.scrollTop = Math.max(0, rolarPara.offsetTop - lista.offsetTop - 4); });
+  }
+  function plataforma(link) {
+    if (!link) return '';
+    const h = (() => { try { return new URL(link).hostname; } catch { return ''; } })();
+    for (const [chave, nome] of [['meet.google', 'Google Meet'], ['zoom.', 'Zoom'], ['teams.', 'Teams'], ['webex', 'Webex'], ['whereby', 'Whereby'], ['jitsi', 'Jitsi'], ['around', 'Around'], ['slack', 'Slack']])
+      if (h.includes(chave)) return nome;
+    return 'chamada';
   }
 
   // ---------- grimório: pedidos favoritos que abrem uma sessão nova do Claude ----------
