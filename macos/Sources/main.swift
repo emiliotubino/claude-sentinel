@@ -967,11 +967,19 @@ enum Escriba {
     - notas: uma frase curta sobre algo que valha saber (um erro comum, uma expressão), ou "".
     """
 
-    /// Instruções: ~/.claude-sentinel/escriba.md, se existir; senão as padrão.
-    static var instrucoes: String {
+    /// Formato obrigatório da resposta com as instruções padrão: o claude devolve um objeto já validado
+    /// (structured_output), sem o risco de JSON quebrado por uma aspa sem escape.
+    static let formato = """
+    {"type":"object","properties":{"melhorado":{"type":"string"},"ingles":{"type":"string"},\
+    "alternativas":{"type":"array","items":{"type":"string"}},"notas":{"type":"string"}},\
+    "required":["melhorado","ingles","alternativas","notas"]}
+    """
+
+    /// Instruções próprias da pessoa (~/.claude-sentinel/escriba.md), se existirem.
+    static var instrucoesProprias: String? {
         let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude-sentinel/escriba.md")
         if let t = try? String(contentsOf: url, encoding: .utf8), !t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return t }
-        return instrucoesPadrao
+        return nil
     }
 
     /// Caminho do `claude`: o do shell de login da pessoa (nvm, Homebrew...), senão os lugares de costume.
@@ -994,9 +1002,15 @@ enum Escriba {
     static func escrever(_ texto: String) -> Result<[String: Any], ErroEscriba> {
         guard let claude else { return .failure(ErroEscriba(mensagem: "Não achei o comando claude (Claude Code) neste Mac.")) }
         let p = Process(); p.executableURL = URL(fileURLWithPath: claude)
-        p.arguments = ["-p", "--model", "sonnet", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
+        // esforço médio fixo: sem ele, valeria o da pessoa (xhigh deixa a tradução 2x mais lenta, pensando à toa)
+        p.arguments = ["-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
                        "--strict-mcp-config", "--settings", "{\"disableAllHooks\":true}",
-                       "--system-prompt", instrucoes, "--output-format", "json"]
+                       "--output-format", "json"]
+        if let proprias = instrucoesProprias {
+            p.arguments! += ["--system-prompt", proprias]
+        } else {
+            p.arguments! += ["--system-prompt", instrucoesPadrao, "--json-schema", formato]
+        }
         var amb = ProcessInfo.processInfo.environment
         let pasta = (claude as NSString).deletingLastPathComponent
         amb["PATH"] = pasta + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -1020,6 +1034,10 @@ enum Escriba {
         let resultado = (j["result"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if j["is_error"] as? Bool == true { return .failure(ErroEscriba(mensagem: resultado.isEmpty ? "O Claude deu erro." : String(resultado.prefix(300)))) }
         var corpo = resultado
+        if let obj = j["structured_output"] as? [String: Any],
+           let dados = try? JSONSerialization.data(withJSONObject: obj), let texto = String(data: dados, encoding: .utf8) {
+            corpo = texto
+        }
         if corpo.hasPrefix("```"), let i = corpo.firstIndex(of: "\n"), let f = corpo.range(of: "```", options: .backwards), f.lowerBound > i {
             corpo = String(corpo[corpo.index(after: i)..<f.lowerBound])
         }
