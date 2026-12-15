@@ -307,7 +307,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     <div id="prLista"></div>
   </section>
   <section id="escriba" class="pg" hidden>
-    <div id="eModos"><button data-m="traduzir" class="sel" title="Melhora o texto e traduz para inglês">Traduzir</button><button data-m="revisao" title="Cole o comentário do revisor (e, depois de uma linha ---, o que quer dizer)">Responder revisão</button><button data-m="pr" title="Cole notas, um resumo ou o diff">Descrição de PR</button><button data-m="formal">Mais formal</button><button data-m="curto">Mais curto</button><span class="sub" title="Selecione um texto em qualquer app e aperte ⌃⌥T: a tradução (PT → EN ou EN → PT) vai para a área de transferência">⌃⌥T traduz em qualquer app</span></div>
+    <div id="eModos"><button data-m="traduzir" class="sel" title="Melhora o texto em português e traduz para inglês">Melhorar e traduzir</button><button data-m="ingles" title="Traduz um texto em inglês para português">Inglês → Português</button><span class="sub" title="Selecione um texto em qualquer app e aperte ⌃⌥T: a tradução (PT → EN ou EN → PT) vai para a área de transferência">⌃⌥T traduz em qualquer app</span></div>
     <div class="ecab">
       <textarea id="eTexto" class="texto" rows="3" maxlength="8000" placeholder="Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)"></textarea>
       <div class="ebotoes"><button id="eEnviar" class="acao permitir">Traduzir</button><button id="eLimpar" class="acao" title="Apagar o histórico">Limpar</button></div>
@@ -1141,12 +1141,9 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const MODOS = {
     traduzir: ['Traduzir', 'Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)'],
-    revisao: ['Responder', 'Cole o comentário do revisor. Se quiser, depois de uma linha --- escreva o que quer responder.'],
-    pr: ['Escrever', 'Cole notas, um resumo ou o diff da mudança: o Escriba escreve a descrição do PR em português e inglês.'],
-    formal: ['Reescrever', 'Escreva o texto: o Escriba deixa mais formal, em português e inglês.'],
-    curto: ['Encurtar', 'Escreva o texto: o Escriba deixa mais curto e direto, em português e inglês.'],
+    ingles: ['Traduzir', 'Cole um texto em inglês: o Escriba traduz para português (Enter envia, ⇧Enter quebra a linha)'],
   };
-  const NOME_MODO = { revisao: 'Revisão', pr: 'PR', formal: 'Formal', curto: 'Curto', atalho: '⌃⌥T' };
+  const NOME_MODO = { ingles: 'EN → PT', atalho: '⌃⌥T', revisao: 'Revisão', pr: 'PR', formal: 'Formal', curto: 'Curto' };
   // localStorage pode não existir (ou lançar erro) na página local do app: nunca deixar isso quebrar a ilha
   const guardado = { ler(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
     gravar(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* sem memória do modo */ } } };
@@ -1202,7 +1199,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
   function desenharGrimorio() {
     const sel = $('gPasta'), atual = sel.value || grimorio.ultimaPasta || '';
     const projetos = grimorio.projetos || [];
-    sel.innerHTML = projetos.length ? projetos.map((p) => `<option value="${esc(p.caminho)}" title="${esc(p.caminho)}">${esc(p.nome)}${p.repo ? ' · ' + esc(p.repo) : ''}</option>`).join('')
+    sel.innerHTML = projetos.length ? projetos.map((p) => `<option value="${esc(p.caminho)}" title="${esc(p.caminho)}">${esc(p.nome)}${p.pai ? ' · ' + esc(p.pai) : ''}</option>`).join('')
       : '<option value="">Nenhum projeto ainda: escolha uma pasta</option>';
     if (projetos.some((p) => p.caminho === atual)) sel.value = atual;
     const f = grimorio.feiticos || [];

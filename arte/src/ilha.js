@@ -394,12 +394,9 @@
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const MODOS = {
     traduzir: ['Traduzir', 'Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)'],
-    revisao: ['Responder', 'Cole o comentário do revisor. Se quiser, depois de uma linha --- escreva o que quer responder.'],
-    pr: ['Escrever', 'Cole notas, um resumo ou o diff da mudança: o Escriba escreve a descrição do PR em português e inglês.'],
-    formal: ['Reescrever', 'Escreva o texto: o Escriba deixa mais formal, em português e inglês.'],
-    curto: ['Encurtar', 'Escreva o texto: o Escriba deixa mais curto e direto, em português e inglês.'],
+    ingles: ['Traduzir', 'Cole um texto em inglês: o Escriba traduz para português (Enter envia, ⇧Enter quebra a linha)'],
   };
-  const NOME_MODO = { revisao: 'Revisão', pr: 'PR', formal: 'Formal', curto: 'Curto', atalho: '⌃⌥T' };
+  const NOME_MODO = { ingles: 'EN → PT', atalho: '⌃⌥T', revisao: 'Revisão', pr: 'PR', formal: 'Formal', curto: 'Curto' };
   // localStorage pode não existir (ou lançar erro) na página local do app: nunca deixar isso quebrar a ilha
   const guardado = { ler(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
     gravar(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* sem memória do modo */ } } };
@@ -455,7 +452,7 @@
   function desenharGrimorio() {
     const sel = $('gPasta'), atual = sel.value || grimorio.ultimaPasta || '';
     const projetos = grimorio.projetos || [];
-    sel.innerHTML = projetos.length ? projetos.map((p) => `<option value="${esc(p.caminho)}" title="${esc(p.caminho)}">${esc(p.nome)}${p.repo ? ' · ' + esc(p.repo) : ''}</option>`).join('')
+    sel.innerHTML = projetos.length ? projetos.map((p) => `<option value="${esc(p.caminho)}" title="${esc(p.caminho)}">${esc(p.nome)}${p.pai ? ' · ' + esc(p.pai) : ''}</option>`).join('')
       : '<option value="">Nenhum projeto ainda: escolha uma pasta</option>';
     if (projetos.some((p) => p.caminho === atual)) sel.value = atual;
     const f = grimorio.feiticos || [];

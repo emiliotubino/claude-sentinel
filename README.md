@@ -64,13 +64,10 @@ No topo há sete abas (também trocam com rolagem lateral do trackpad):
   - Os tokens são somados dos registros do Claude Code em `~/.claude/projects/` (formato interno, pode mudar).
 - **Escriba:** escreva um texto (Enter envia, ⇧Enter quebra a linha) e o escriba devolve o português melhorado,
   a tradução para inglês e até duas outras formas em inglês, cada uma com **Copiar**. A ilha cresce nesta aba.
-  Modos:
-  - **Traduzir** (padrão);
-  - **Responder revisão:** cole o comentário do revisor (e, depois de uma linha `---`, o que quer dizer); vem a
-    resposta em português e inglês, outras duas em inglês e um resumo do pedido;
-  - **Descrição de PR:** cole notas, um resumo ou o diff; vem a descrição (Resumo, Mudanças, Como testar) em
-    português e inglês e sugestões de título;
-  - **Mais formal** e **Mais curto:** reescreve o texto nos dois idiomas.
+  Dois modos:
+  - **Melhorar e traduzir** (padrão): o português melhorado e o inglês;
+  - **Inglês → Português:** a tradução de um texto em inglês que você recebeu, com uma nota sobre expressões e
+    termos que valha saber.
 
   Usa o Claude Code do seu Mac (`claude -p`, modelo Sonnet com esforço médio, sem ferramentas e sem hooks; conta
   no seu plano, de 5 a 10 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
@@ -83,6 +80,8 @@ No topo há sete abas (também trocam com rolagem lateral do trackpad):
   resumo do dia); crie, edite (✎), reordene (↑) e apague (× duas vezes) os seus. Escreva
   `{área de transferência}` no pedido para colar ali o que estiver copiado. Fica em
   `~/.claude-sentinel/grimorio.json`. Usa o link `claude://code/new` do app Claude (não documentado; pode mudar).
+  A ilha não entra nas pastas dos projetos (a lista vem dos registros do Claude Code): assim o macOS não pede
+  acesso a Downloads, Documentos ou Mesa.
 
 **Escriba em qualquer app (⌃⌥T):** selecione um texto em qualquer lugar e aperte **⌃⌥T** (Control + Option + T).
 Se o texto estiver em inglês, vem em português; em português (ou outro idioma), vem em inglês. A tradução vai para

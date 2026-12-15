@@ -645,7 +645,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
 
     private func entregarGrimorio() {
         var d = dadosGrimorio()
-        let manuais = (d["pastas"] as? [String] ?? []).filter { FileManager.default.fileExists(atPath: $0) }
+        let manuais = d["pastas"] as? [String] ?? []   // sem conferir se existem: não tocar em pastas protegidas
         var vistos = Set<String>(), lista: [[String: Any]] = []
         for p in manuais.map({ ["caminho": $0, "nome": ($0 as NSString).lastPathComponent] }) + projetos {
             guard let c = p["caminho"] as? String, vistos.insert(c).inserted else { continue }
@@ -692,7 +692,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         case "lancar":
             let pasta = corpo["pasta"] as? String ?? ""
             guard let f = lista.first(where: { $0["id"] as? String == id }), let texto = f["texto"] as? String,
-                  FileManager.default.fileExists(atPath: pasta) else { return }
+                  pasta.hasPrefix("/") else { return }
             d["ultimaPasta"] = pasta
             Ilha.gravarJSON(d, em: arquivoGrimorio)
             abrirSessaoNova(pedido: texto, pasta: pasta)
@@ -736,8 +736,9 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
               let url = corpo["url"] as? String, url.hasPrefix("https://github.com/") else { return }
         var d = dadosGrimorio()
         var repos = d["repos"] as? [String: String] ?? [:]
-        var pasta = repos[repo].flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
-            ?? projetos.first { ($0["repo"] as? String)?.lowercased() == repo.lowercased() }?["caminho"] as? String
+        // a pasta já escolhida para o repositório, senão um projeto com o mesmo nome do repositório
+        let nomeRepo = String(repo.split(separator: "/").last ?? "").lowercased()
+        var pasta = repos[repo] ?? projetos.first { ($0["nome"] as? String)?.lowercased() == nomeRepo }?["caminho"] as? String
         if pasta == nil {
             pasta = escolherPasta(mensagem: "Onde está o clone de \(repo) neste Mac?")
             guard let p = pasta else { return }
@@ -1234,45 +1235,32 @@ enum Escriba {
         return nil
     }
 
-    /// Caminho do `claude`: o do shell de login da pessoa (nvm, Homebrew...), senão os lugares de costume.
+    /// Caminho do `claude`: procura nos lugares de instalação conhecidos (nvm, Volta, Bun, npm, Homebrew, instalador
+    /// nativo) e fica com a instalação mais nova. Não abre o shell da pessoa: o .zshrc pode mexer em pastas
+    /// protegidas (Downloads, Documentos, Mesa), e o macOS pararia tudo pedindo permissão.
     static let claude: String? = {
-        let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = ["-lic", "whence -p claude"]
-        let saida = Pipe(); p.standardOutput = saida; p.standardError = Pipe(); p.standardInput = FileHandle.nullDevice
-        if (try? p.run()) != nil {
-            let limite = DispatchWorkItem { if p.isRunning { p.terminate() } }
-            DispatchQueue.global().asyncAfter(deadline: .now() + 6, execute: limite)
-            let d = saida.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit(); limite.cancel()
-            if let linha = String(data: d, encoding: .utf8)?.split(separator: "\n").last.map({ String($0).trimmingCharacters(in: .whitespaces) }),
-               linha.hasPrefix("/"), FileManager.default.isExecutableFile(atPath: linha) { return linha }
+        let fm = FileManager.default
+        let casa = fm.homeDirectoryForCurrentUser.path
+        var candidatos = [casa + "/.local/bin/claude", casa + "/.claude/local/claude", "/opt/homebrew/bin/claude",
+                          "/usr/local/bin/claude", casa + "/.volta/bin/claude", casa + "/.bun/bin/claude",
+                          casa + "/.npm-global/bin/claude", casa + "/.npm/bin/claude"]
+        let nvm = casa + "/.nvm/versions/node"
+        for v in (try? fm.contentsOfDirectory(atPath: nvm)) ?? [] { candidatos.append("\(nvm)/\(v)/bin/claude") }
+        func data(_ c: String) -> Date {   // da instalação de verdade (o link aponta para ela)
+            let real = (c as NSString).resolvingSymlinksInPath
+            return (try? fm.attributesOfItem(atPath: real)[.modificationDate] as? Date) ?? .distantPast
         }
-        let casa = FileManager.default.homeDirectoryForCurrentUser.path
-        return [casa + "/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude", casa + "/.claude/local/claude"]
-            .first { FileManager.default.isExecutableFile(atPath: $0) }
+        return candidatos.filter { fm.isExecutableFile(atPath: $0) }.max { data($0) < data($1) }
     }()
 
     /// O que muda em cada modo da aba Escriba (somado às instruções). Os campos da resposta são sempre os mesmos.
     static let modos: [String: String] = [
         "traduzir": "",
-        "revisao": """
-        MODO RESPOSTA DE REVISÃO: o texto é um comentário de revisão de código que a pessoa recebeu (às vezes seguido, \
-        depois de uma linha "---", do que ela quer responder). Escreva a resposta dela ao revisor: cordial, objetiva e \
-        técnica. melhorado = a resposta em português; ingles = a resposta em inglês; alternativas = até 2 respostas em \
-        inglês com outro tom; notas = em uma frase, o que o revisor pediu.
-        """,
-        "pr": """
-        MODO DESCRIÇÃO DE PR: o texto são notas, um resumo ou um diff de uma mudança. Escreva a descrição de um pull \
-        request em markdown, com as seções Resumo, Mudanças (lista) e Como testar. melhorado = a descrição em \
-        português; ingles = a descrição em inglês; alternativas = até 2 sugestões de título do PR em inglês \
-        (curtas, no imperativo); notas = algo que pareça faltar na mudança, ou "".
-        """,
-        "formal": """
-        MODO MAIS FORMAL: reescreva o texto num tom mais formal e profissional, sem perder o sentido. melhorado = \
-        em português; ingles = em inglês; alternativas = até 2 versões em inglês, uma levemente menos formal.
-        """,
-        "curto": """
-        MODO MAIS CURTO: reescreva o texto bem mais curto e direto, mantendo só o essencial. melhorado = em \
-        português; ingles = em inglês; alternativas = até 2 versões em inglês ainda mais curtas.
+        "ingles": """
+        MODO INGLÊS → PORTUGUÊS: o texto está em inglês (é algo que a pessoa recebeu ou leu). melhorado = a tradução \
+        para português do Brasil, natural e no mesmo tom; ingles = o texto original em inglês, só com erros óbvios \
+        corrigidos (igual ao original se não houver); alternativas = []; notas = uma expressão, gíria ou termo do \
+        texto que valha explicar, ou "".
         """,
     ]
 
@@ -1365,7 +1353,7 @@ enum Escriba {
 // MARK: - Projetos recentes do Claude Code (para o Grimório e o Corrigir CI)
 
 enum Projetos {
-    /// Pastas onde você usou o Claude Code, da mais recente para a mais antiga (até 20), com o repositório do GitHub.
+    /// Pastas onde você usou o Claude Code, da mais recente para a mais antiga (até 20).
     /// Lê o "cwd" do registro mais recente de cada projeto em ~/.claude/projects.
     static func recentes() -> [[String: Any]] {
         let fm = FileManager.default
@@ -1386,28 +1374,15 @@ enum Projetos {
             let bruto = String(texto[r]).dropFirst(7).dropLast()
             guard let cwd = try? JSONSerialization.jsonObject(with: Data("\"\(bruto)\"".utf8), options: .fragmentsAllowed) as? String,
                   !cwd.contains("/scratch-workspaces/"), !cwd.contains("/.claude/worktrees/"), !cwd.hasPrefix("/private/tmp"),
-                  !cwd.hasPrefix("/tmp"), cwd != fm.homeDirectoryForCurrentUser.path, fm.fileExists(atPath: cwd) else { continue }
+                  !cwd.hasPrefix("/tmp"), cwd != fm.homeDirectoryForCurrentUser.path else { continue }
             achados[cwd] = max(achados[cwd] ?? .distantPast, data)
         }
+        // não entra nas pastas (nem para ver se existem, nem git): o macOS pediria permissão para Downloads,
+        // Documentos e Mesa, e travaria o app esperando a resposta
         return achados.sorted { $0.value > $1.value }.prefix(20).map { (cwd, data) in
-            var p: [String: Any] = ["caminho": cwd, "nome": (cwd as NSString).lastPathComponent, "em": data.timeIntervalSince1970]
-            if let r = repositorio(cwd) { p["repo"] = r }
-            return p
+            ["caminho": cwd, "nome": (cwd as NSString).lastPathComponent,
+             "pai": ((cwd as NSString).deletingLastPathComponent as NSString).lastPathComponent, "em": data.timeIntervalSince1970]
         }
-    }
-
-    /// "dono/nome" do remote origin no GitHub, se houver.
-    static func repositorio(_ pasta: String) -> String? {
-        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
-        p.arguments = ["-C", pasta, "remote", "get-url", "origin"]
-        let saida = Pipe(); p.standardOutput = saida; p.standardError = Pipe()
-        guard (try? p.run()) != nil else { return nil }
-        let d = saida.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
-        guard p.terminationStatus == 0, var u = String(data: d, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let r = u.range(of: "github.com") else { return nil }
-        u = String(u[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: ":/"))
-        if u.hasSuffix(".git") { u = String(u.dropLast(4)) }
-        return u.split(separator: "/").count == 2 ? u : nil
     }
 }
 
