@@ -439,7 +439,7 @@
     e.className = 'sub ' + est;
     e.textContent = {
       verificando: 'Procurando atualizações…',
-      ok: '✓ Você está na versão mais recente.',
+      ok: `✓ Você está na versão mais recente${sobre.ultima ? ` (GitHub: ${sobre.ultima})` : ''}.`,
       nova: `Nova versão disponível: ${sobre.ultima}.`,
       atualizando: `⏳ ${sobre.etapa || 'Atualizando'}…`,
       reabrindo: '✓ Atualizado. Reabrindo a ilha…',

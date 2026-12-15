@@ -539,11 +539,29 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private func verificarVersao() {
         ultimaVerificacao = Date()
         estadoSobre = ["estado": "verificando"]; entregarSobre()
-        let url = URL(string: "https://raw.githubusercontent.com/\(Ilha.repositorio)/main/.claude-plugin/plugin.json")!
-        var pedido = URLRequest(url: url); pedido.cachePolicy = .reloadIgnoringLocalCacheData; pedido.timeoutInterval = 15
-        URLSession.shared.dataTask(with: pedido) { [weak self] dados, _, _ in
-            let ultima = (dados.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })?["version"] as? String
-            DispatchQueue.main.async {
+        // a API do GitHub responde na hora; o raw.githubusercontent.com guarda cópia por 5 min (fica de reserva)
+        func pedido(_ endereco: String) -> URLRequest {
+            var p = URLRequest(url: URL(string: endereco)!)
+            p.cachePolicy = .reloadIgnoringLocalCacheData; p.timeoutInterval = 15
+            p.setValue("application/vnd.github.raw", forHTTPHeaderField: "Accept")
+            return p
+        }
+        let api = pedido("https://api.github.com/repos/\(Ilha.repositorio)/contents/.claude-plugin/plugin.json?ref=main")
+        let raw = pedido("https://raw.githubusercontent.com/\(Ilha.repositorio)/main/.claude-plugin/plugin.json?t=\(Int(Date().timeIntervalSince1970))")
+        func versao(_ dados: Data?) -> String? {
+            (dados.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })?["version"] as? String
+        }
+        func buscar(_ p: URLRequest, _ fim: @escaping (String?) -> Void) {
+            URLSession.shared.dataTask(with: p) { dados, _, _ in fim(versao(dados)) }.resume()
+        }
+        buscar(api) { [weak self] v in
+            if let v { self?.mostrarVersao(v); return }
+            buscar(raw) { self?.mostrarVersao($0) }
+        }
+    }
+
+    private func mostrarVersao(_ ultima: String?) {
+            DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 if let ultima {
                     self.estadoSobre = ["estado": Ilha.versaoMaior(ultima, self.versaoAtual) ? "nova" : "ok", "ultima": ultima]
@@ -552,7 +570,6 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 }
                 self.entregarSobre()
             }
-        }.resume()
     }
 
     private func atualizar() {
