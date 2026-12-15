@@ -1,6 +1,6 @@
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
   <section id="cena" class="pg">
@@ -25,6 +25,14 @@
   <section id="prs" class="pg" hidden>
     <div class="prcab"><span id="prResumo" class="sub"></span><button id="prAtualizar" class="acao" title="Atualizar">↻</button></div>
     <div id="prLista"></div>
+  </section>
+  <section id="escriba" class="pg" hidden>
+    <div class="ecab">
+      <textarea id="eTexto" class="texto" rows="3" maxlength="8000" placeholder="Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)"></textarea>
+      <div class="ebotoes"><button id="eEnviar" class="acao permitir">Traduzir</button><button id="eLimpar" class="acao" title="Apagar o histórico">Limpar</button></div>
+    </div>
+    <div id="eEstado" class="sub"></div>
+    <div id="eLista"></div>
   </section>
   <section id="conquistas" class="pg" hidden>
     <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>

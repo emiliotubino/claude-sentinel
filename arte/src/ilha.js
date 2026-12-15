@@ -9,6 +9,7 @@
   const fmt = (n) => n == null ? '–' : n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' bi' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi'
     : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : String(n);
   let expandida = false, fixada = false, pagina = 'cena';
+  let escriba = { itens: [] }, desdeEscrita = 0;
   let perguntas = [], prs = {}, progresso = {}, uso = {}, cacadas = [], listaPRs = {};
 
   // ---------- abas ----------
@@ -18,6 +19,8 @@
     document.querySelectorAll('.pg').forEach((s) => { s.hidden = s.id !== pg; });
     window.sentinela.pausar(!expandida || pg !== 'cena');
     if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
+    if (pg === 'escriba') desenharEscriba();
+    enviar({ tipo: 'tamanho', grande: pg === 'escriba' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('fechar').addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'fixar', sim: false }); });
@@ -26,7 +29,7 @@
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso', 'escriba'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -341,6 +344,46 @@
   window.sentinela.aoEvento = (tipo, n) => { if (tipo in pendente) pendente[tipo] += n; };
   setInterval(() => { if (pendente.orcs || pendente.sessoes) { enviar(Object.assign({ tipo: 'progresso' }, pendente)); pendente.orcs = pendente.sessoes = 0; } }, 10000);
 
+  // ---------- escriba: melhora o texto e traduz para inglês (claude -p, pelo app) ----------
+  const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  function escrever() {
+    const t = $('eTexto').value.trim();
+    if (!t || escriba.escrevendo) return;
+    enviar({ tipo: 'escriba', acao: 'escrever', texto: t });
+    escriba.escrevendo = true; escriba.erro = null; desdeEscrita = Date.now(); desenharEscriba();
+  }
+  $('eEnviar').addEventListener('click', escrever);
+  $('eTexto').addEventListener('focus', pedirFoco);
+  $('eTexto').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); escrever(); } });
+  $('eLimpar').addEventListener('click', () => { if ((escriba.itens || []).length) enviar({ tipo: 'escriba', acao: 'limpar' }); });
+  $('eLista').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.apagar) enviar({ tipo: 'escriba', acao: 'apagar', id: b.dataset.apagar });
+    if (b.classList.contains('copiar')) {
+      enviar({ tipo: 'escriba', acao: 'copiar', texto: b.parentElement.querySelector('.txt').textContent });
+      b.textContent = '✓ Copiado'; b.classList.add('ok'); setTimeout(() => { b.textContent = 'Copiar'; b.classList.remove('ok'); }, 1400);
+    }
+  });
+  function estadoEscriba() {
+    const e = $('eEstado');
+    e.classList.toggle('erro', !!escriba.erro && !escriba.escrevendo);
+    e.textContent = escriba.escrevendo ? `✒ O escriba está escrevendo… ${Math.round((Date.now() - (desdeEscrita || Date.now())) / 1000)} s`
+      : escriba.erro ? '⚠ ' + escriba.erro : '';
+    $('eEnviar').disabled = !!escriba.escrevendo;
+  }
+  function desenharEscriba() {
+    estadoEscriba();
+    const bloco = (rot, txt, cls, titulo) => txt ? `<div class="ebloco ${cls || ''}"><span class="rot" title="${titulo}">${rot}</span><div class="txt">${esc(txt)}</div><button class="copiar">Copiar</button></div>` : '';
+    const itens = escriba.itens || [];
+    $('eLista').innerHTML = itens.length ? itens.map((i) => `<div class="eitem">
+      <div class="orig"><span>${esc(i.original)}</span><button data-apagar="${esc(i.id)}" title="Apagar">×</button></div>
+      ${bloco('🇧🇷', i.melhorado, '', 'Português melhorado')}${bloco('🇺🇸', i.ingles, '', 'Inglês')}
+      ${(i.alternativas || []).map((a) => bloco('↳', a, 'alt', 'Outra forma em inglês')).join('')}
+      ${bloco('✒', i.texto, '', 'Resposta')}
+      ${i.notas ? `<div class="nota">💡 ${esc(i.notas)}</div>` : ''}</div>`).join('')
+      : '<div class="sub">Escreva um texto acima. A melhoria em português e a tradução para inglês aparecem aqui.</div>';
+  }
+
   window.ilha = {
     expandir(sim) {
       if (!sim && expandida && vistoAberto && !fixada) soltar();
@@ -364,13 +407,21 @@
     prs(p) { prs = p || {}; desenharConquistas(); },
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
+    escriba(d) {
+      const antes = escriba.escrevendo, assinatura = JSON.stringify((escriba.itens || []).map((i) => i.id));
+      escriba = d || { itens: [] }; if (!Array.isArray(escriba.itens)) escriba.itens = [];
+      if (escriba.escrevendo && !desdeEscrita) desdeEscrita = Date.now();
+      if (antes && !escriba.escrevendo && !escriba.erro) $('eTexto').value = '';
+      if (!escriba.escrevendo) desdeEscrita = 0;
+      if (pagina === 'escriba') { if (JSON.stringify(escriba.itens.map((i) => i.id)) !== assinatura) desenharEscriba(); else estadoEscriba(); }
+    },
     cacadas(d) {
       const lista = (d && Array.isArray(d.cacadas)) ? d.cacadas.filter((c) => c && c.id && c.titulo) : [];
       if (JSON.stringify(lista) === JSON.stringify(cacadas)) return;
       cacadas = lista; if (pagina === 'huntings') desenharCacadas();
     },
   };
-  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); }, 1000);
+  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); if (pagina === 'escriba' && escriba.escrevendo) estadoEscriba(); }, 1000);
   window.ilha.expandir(false);
   desenharConquistas(); desenharUso(); mini();
 })();

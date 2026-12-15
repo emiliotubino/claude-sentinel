@@ -28,7 +28,7 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há cinco abas (também trocam com rolagem lateral do trackpad):
+No topo há seis abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
   derrotados hoje (clique para ir à aba de cada um). Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
@@ -56,8 +56,16 @@ No topo há cinco abas (também trocam com rolagem lateral do trackpad):
     `"statusLine": {"type": "command", "command": "python3 ~/.claude-sentinel/statusline.py"}`.
     Só aparecem para assinantes Pro/Max.
   - Os tokens são somados dos registros do Claude Code em `~/.claude/projects/` (formato interno, pode mudar).
+- **Escriba:** escreva um texto (Enter envia, ⇧Enter quebra a linha) e o escriba devolve o português melhorado,
+  a tradução para inglês e até duas outras formas em inglês, cada uma com **Copiar**. A ilha cresce nesta aba.
+  Usa o Claude Code do seu Mac (`claude -p`, modelo Sonnet, sem ferramentas e sem hooks; conta no seu plano, cerca
+  de 8 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
+  suas instruções em `~/.claude-sentinel/escriba.md` (a resposta precisa continuar no formato JSON das instruções
+  padrão, em `macos/Sources/main.swift`).
 
-Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub.
+Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub, e o Escriba manda o texto ao Claude.
+
+Nos campos da ilha valem ⌘C, ⌘V, ⌘X, ⌘A e ⌘Z.
 
 ## Temas
 
