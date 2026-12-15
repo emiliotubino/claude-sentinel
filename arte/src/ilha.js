@@ -22,7 +22,8 @@
     if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
     if (pg === 'escriba') desenharEscriba();
     if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
-    enviar({ tipo: 'tamanho', grande: pg === 'escriba' });
+    if (pg === 'grimorio') { desenharGrimorio(); enviar({ tipo: 'grimorio', acao: 'abrir' }); }
+    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
@@ -32,7 +33,7 @@
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso', 'escriba'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso', 'escriba', 'grimorio'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -283,6 +284,12 @@
         if (p.conflito) li.append(el('span', 'selo vermelho', 'Conflito'));
         const r = REVISAO[p.revisao]; if (r && !p.rascunho) li.append(el('span', 'selo ' + r[1], r[0]));
       }
+      if (p.estado === 'OPEN' && (p.ci === 'FAILURE' || p.ci === 'ERROR')) {
+        const c = el('button', 'corrigir', '⚒ Corrigir com o Claude');
+        c.title = 'Abre uma sessão nova no app Claude, na pasta do repositório, pedindo para investigar e corrigir o CI';
+        c.addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'corrigirCI', repo: p.repo, numero: p.numero, url: p.url }); });
+        li.append(c);
+      }
       li.title = `${p.repo}#${p.numero} · ${dica}`;
       li.addEventListener('click', () => enviar({ tipo: 'abrirPR', url: p.url }));
       lista.append(li);
@@ -385,10 +392,29 @@
 
   // ---------- escriba: melhora o texto e traduz para inglês (claude -p, pelo app) ----------
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const MODOS = {
+    traduzir: ['Traduzir', 'Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)'],
+    revisao: ['Responder', 'Cole o comentário do revisor. Se quiser, depois de uma linha --- escreva o que quer responder.'],
+    pr: ['Escrever', 'Cole notas, um resumo ou o diff da mudança: o Escriba escreve a descrição do PR em português e inglês.'],
+    formal: ['Reescrever', 'Escreva o texto: o Escriba deixa mais formal, em português e inglês.'],
+    curto: ['Encurtar', 'Escreva o texto: o Escriba deixa mais curto e direto, em português e inglês.'],
+  };
+  const NOME_MODO = { revisao: 'Revisão', pr: 'PR', formal: 'Formal', curto: 'Curto', atalho: '⌃⌥T' };
+  // localStorage pode não existir (ou lançar erro) na página local do app: nunca deixar isso quebrar a ilha
+  const guardado = { ler(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } },
+    gravar(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* sem memória do modo */ } } };
+  let modo = guardado.ler('escribaModo') || 'traduzir'; if (!MODOS[modo]) modo = 'traduzir';
+  function mudarModo(m) {
+    modo = m; guardado.gravar('escribaModo', m);
+    document.querySelectorAll('#eModos button').forEach((b) => b.classList.toggle('sel', b.dataset.m === m));
+    $('eEnviar').textContent = MODOS[m][0]; $('eTexto').placeholder = MODOS[m][1];
+  }
+  document.querySelectorAll('#eModos button').forEach((b) => b.addEventListener('click', () => mudarModo(b.dataset.m)));
+  mudarModo(modo);
   function escrever() {
     const t = $('eTexto').value.trim();
     if (!t || escriba.escrevendo) return;
-    enviar({ tipo: 'escriba', acao: 'escrever', texto: t });
+    enviar({ tipo: 'escriba', acao: 'escrever', texto: t, modo });
     escriba.escrevendo = true; escriba.erro = null; desdeEscrita = Date.now(); desenharEscriba();
   }
   $('eEnviar').addEventListener('click', escrever);
@@ -415,13 +441,55 @@
     const bloco = (rot, txt, cls, titulo) => txt ? `<div class="ebloco ${cls || ''}"><span class="rot" title="${titulo}">${rot}</span><div class="txt">${esc(txt)}</div><button class="copiar">Copiar</button></div>` : '';
     const itens = escriba.itens || [];
     $('eLista').innerHTML = itens.length ? itens.map((i) => `<div class="eitem">
-      <div class="orig"><span>${esc(i.original)}</span><button data-apagar="${esc(i.id)}" title="Apagar">×</button></div>
-      ${bloco('🇧🇷', i.melhorado, '', 'Português melhorado')}${bloco('🇺🇸', i.ingles, '', 'Inglês')}
-      ${(i.alternativas || []).map((a) => bloco('↳', a, 'alt', 'Outra forma em inglês')).join('')}
+      <div class="orig">${NOME_MODO[i.modo] ? `<span class="modo">${NOME_MODO[i.modo]}</span>` : ''}<span>${esc(i.original)}</span><button data-apagar="${esc(i.id)}" title="Apagar">×</button></div>
+      ${bloco('🇧🇷', i.melhorado, '', 'Português')}${bloco('🇺🇸', i.ingles, '', 'Inglês')}
+      ${(i.alternativas || []).map((a) => bloco(i.modo === 'pr' ? '🏷' : '↳', a, 'alt', i.modo === 'pr' ? 'Sugestão de título' : 'Outra forma em inglês')).join('')}
       ${bloco('✒', i.texto, '', 'Resposta')}
       ${i.notas ? `<div class="nota">💡 ${esc(i.notas)}</div>` : ''}</div>`).join('')
       : '<div class="sub">Escreva um texto acima. A melhoria em português e a tradução para inglês aparecem aqui.</div>';
   }
+
+  // ---------- grimório: pedidos favoritos que abrem uma sessão nova do Claude ----------
+  let grimorio = { feiticos: [], projetos: [] }, editando = null;
+  function pastaEscolhida() { return $('gPasta').value; }
+  function desenharGrimorio() {
+    const sel = $('gPasta'), atual = sel.value || grimorio.ultimaPasta || '';
+    const projetos = grimorio.projetos || [];
+    sel.innerHTML = projetos.length ? projetos.map((p) => `<option value="${esc(p.caminho)}" title="${esc(p.caminho)}">${esc(p.nome)}${p.repo ? ' · ' + esc(p.repo) : ''}</option>`).join('')
+      : '<option value="">Nenhum projeto ainda: escolha uma pasta</option>';
+    if (projetos.some((p) => p.caminho === atual)) sel.value = atual;
+    const f = grimorio.feiticos || [];
+    $('gLista').innerHTML = f.length ? f.map((x, i) => `<div class="feitico" data-id="${esc(x.id)}">
+      <div class="corpo"><div class="nome">${esc(x.titulo)}</div><div class="prev">${esc(x.texto)}</div></div>
+      ${i > 0 ? '<button class="mini subir" title="Subir">↑</button>' : ''}<button class="mini editar" title="Editar">✎</button><button class="mini apagar" title="Apagar">×</button>
+      <button class="acao permitir lancar" ${projetos.length ? '' : 'disabled'}>Lançar ↗</button></div>`).join('')
+      : '<div class="sub">Nenhum feitiço. Crie um com “+ Novo feitiço”.</div>';
+  }
+  function abrirForm(x) {
+    editando = x ? x.id : ''; $('gForm').hidden = false; $('gTitulo').value = x ? x.titulo : ''; $('gTexto').value = x ? x.texto : '';
+    pedirFoco(); $('gTitulo').focus();
+  }
+  $('gNovo').addEventListener('click', () => abrirForm(null));
+  $('gCancelar').addEventListener('click', () => { $('gForm').hidden = true; editando = null; });
+  $('gSalvar').addEventListener('click', () => {
+    const titulo = $('gTitulo').value.trim(), texto = $('gTexto').value.trim();
+    if (!titulo || !texto) return;
+    enviar({ tipo: 'grimorio', acao: 'salvar', id: editando || '', titulo, texto });
+    $('gForm').hidden = true; editando = null;
+  });
+  ['gTitulo', 'gTexto'].forEach((id) => $(id).addEventListener('focus', pedirFoco));
+  $('gEscolher').addEventListener('click', () => enviar({ tipo: 'grimorio', acao: 'escolherPasta' }));
+  $('gLista').addEventListener('click', (e) => {
+    const b = e.target.closest('button'), card = e.target.closest('.feitico'); if (!b || !card) return;
+    const id = card.dataset.id, x = (grimorio.feiticos || []).find((f) => f.id === id);
+    if (b.classList.contains('lancar')) { const pasta = pastaEscolhida(); if (pasta) enviar({ tipo: 'grimorio', acao: 'lancar', id, pasta }); }
+    else if (b.classList.contains('editar')) abrirForm(x);
+    else if (b.classList.contains('subir')) enviar({ tipo: 'grimorio', acao: 'mover', id, para: -1 });
+    else if (b.classList.contains('apagar')) {   // dois cliques: o primeiro pede confirmação
+      if (b.dataset.certeza) enviar({ tipo: 'grimorio', acao: 'apagar', id });
+      else { b.dataset.certeza = '1'; b.textContent = 'Apagar?'; b.style.color = '#f87171'; setTimeout(() => { delete b.dataset.certeza; b.textContent = '×'; b.style.color = ''; }, 2500); }
+    }
+  });
 
   // ---------- sobre: versão, links e atualizar ----------
   let sobre = {};
@@ -478,6 +546,9 @@
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
     sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
+    grimorio(d) { grimorio = d || { feiticos: [], projetos: [] }; if (pagina === 'grimorio') desenharGrimorio(); },
+    // aviso curto na pílula fechada (Escriba pelo atalho ⌃⌥T); texto null tira o aviso
+    aviso(d) { const t = d && d.texto; $('miniAviso').hidden = !t; $('miniAviso').textContent = t || ''; },
     escriba(d) {
       const antes = escriba.escrevendo, assinatura = JSON.stringify((escriba.itens || []).map((i) => i.id));
       escriba = d || { itens: [] }; if (!Array.isArray(escriba.itens)) escriba.itens = [];

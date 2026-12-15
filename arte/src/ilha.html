@@ -1,6 +1,6 @@
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="grimorio">Grimório</button>
     <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
@@ -29,6 +29,7 @@
     <div id="prLista"></div>
   </section>
   <section id="escriba" class="pg" hidden>
+    <div id="eModos"><button data-m="traduzir" class="sel" title="Melhora o texto e traduz para inglês">Traduzir</button><button data-m="revisao" title="Cole o comentário do revisor (e, depois de uma linha ---, o que quer dizer)">Responder revisão</button><button data-m="pr" title="Cole notas, um resumo ou o diff">Descrição de PR</button><button data-m="formal">Mais formal</button><button data-m="curto">Mais curto</button><span class="sub" title="Selecione um texto em qualquer app e aperte ⌃⌥T: a tradução (PT → EN ou EN → PT) vai para a área de transferência">⌃⌥T traduz em qualquer app</span></div>
     <div class="ecab">
       <textarea id="eTexto" class="texto" rows="3" maxlength="8000" placeholder="Escreva em português… o Escriba melhora o texto e traduz para inglês (Enter envia, ⇧Enter quebra a linha)"></textarea>
       <div class="ebotoes"><button id="eEnviar" class="acao permitir">Traduzir</button><button id="eLimpar" class="acao" title="Apagar o histórico">Limpar</button></div>
@@ -36,10 +37,20 @@
     <div id="eEstado" class="sub"></div>
     <div id="eLista"></div>
   </section>
+  <section id="grimorio" class="pg" hidden>
+    <div class="gcab"><span class="sub">Abrir em</span><select id="gPasta"></select><button id="gEscolher" class="acao" title="Escolher outra pasta">Outra pasta…</button><button id="gNovo" class="acao permitir">+ Novo feitiço</button></div>
+    <div id="gForm" hidden>
+      <input id="gTitulo" class="texto" placeholder="Nome do feitiço" maxlength="80">
+      <textarea id="gTexto" class="texto" maxlength="8000" placeholder="O pedido ao Claude. Use {área de transferência} para colar ali o que estiver copiado."></textarea>
+      <div class="gbotoes"><button id="gSalvar" class="acao permitir">Salvar</button><button id="gCancelar" class="acao">Cancelar</button></div>
+    </div>
+    <div id="gDica" class="sub">Lançar abre uma sessão nova no app Claude, na pasta escolhida, com o pedido já escrito: é só enviar.</div>
+    <div id="gLista"></div>
+  </section>
   <section id="sobre" class="pg" hidden>
     <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
     <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
-      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, e traduz com o Escriba.</p>
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app) e abre sessões com seus pedidos favoritos do Grimório.</p>
     <div class="slinhas">
       <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
       <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>
@@ -73,5 +84,5 @@
     </table>
     <div id="usSessao" class="sub"></div>
   </section>
-  <div id="mini"><span class="esq"><img id="miniIcone" alt="" src="<!--ICONE-->"><span id="miniCacadas" title="Caçadas abertas" hidden>🏹<b></b></span></span><span class="dir"><span id="miniTexto"></span><span id="ponto"></span></span></div>
+  <div id="mini"><span class="esq"><img id="miniIcone" alt="" src="<!--ICONE-->"><span id="miniCacadas" title="Caçadas abertas" hidden>🏹<b></b></span></span><span class="dir"><span id="miniTexto"></span><span id="ponto"></span></span><span id="miniAviso" hidden></span></div>
 </div>

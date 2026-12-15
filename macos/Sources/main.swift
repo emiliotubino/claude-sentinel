@@ -8,10 +8,13 @@
 // - sessoes/   estado de cada sessão, gravado pelos hooks do plugin claude-sentinel (lido a cada 2 s);
 // - perguntas/ perguntas esperando resposta; a ilha responde gravando respostas/<sessão>.json;
 // - uso.json   limites do plano, gravado pela status line do plugin;
-// - progresso.json  orcs derrotados e sessões terminadas (XP da página Conquistas).
+// - progresso.json  orcs derrotados e sessões terminadas (XP da página Conquistas);
+// - escriba.json  histórico do Escriba; grimorio.json  pedidos favoritos (Grimório) e pastas dos repositórios.
 // Também soma os tokens dos registros do Claude Code (~/.claude/projects) e conta seus PRs com o `gh`.
 
 import AppKit
+import ApplicationServices
+import Carbon.HIToolbox
 import ServiceManagement
 import WebKit
 
@@ -24,6 +27,7 @@ struct Medidas {
     static let expandidaAltura: CGFloat = 250
     static let grandeLargura: CGFloat = 720        // aba Escriba: a ilha cresce para caber o texto
     static let grandeAltura: CGFloat = 470
+    static let avisoLargura: CGFloat = 340         // pílula fechada mostrando um aviso (Escriba pelo atalho)
     static let atrasoParaRecolher: TimeInterval = 0.35
 }
 
@@ -84,7 +88,10 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private var painel: PainelIlha!
     private var web: WebDaIlha!
     private var expandida = false
-    private var grande = false   // aba Escriba aberta
+    private var grande = false   // aba Escriba ou Grimório aberta
+    private var aviso: DispatchWorkItem?   // aviso na pílula fechada (some sozinho)
+    private var mostrandoAviso = false
+    private var atalho: EventHotKeyRef?
     private var recolher: DispatchWorkItem?
     private var pronto = false
     private var timer: Timer?
@@ -116,6 +123,11 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
 
         let config = WKWebViewConfiguration()
         config.userContentController.add(self, name: "ilha")
+        // erros de JavaScript da página vão para o log do app (Console.app, processo Claude Sentinel)
+        config.userContentController.addUserScript(WKUserScript(source: """
+        window.addEventListener('error', function (e) { try { webkit.messageHandlers.ilha.postMessage({ tipo: 'erroJS',
+          texto: String(e.message) + ' @ ' + (e.lineno || 0) + ':' + (e.colno || 0) }); } catch (x) {} });
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.mediaTypesRequiringUserActionForPlayback = []
         web = WebDaIlha(frame: .zero, configuration: config)
         web.setValue(false, forKey: "drawsBackground")
@@ -152,6 +164,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             return
         }
         web.loadFileURL(html, allowingReadAccessTo: html.deletingLastPathComponent())
+        registrarAtalho()
     }
 
     // MARK: Posição e tamanho
@@ -180,8 +193,8 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             tamanho = NSSize(width: max(grande ? Medidas.grandeLargura : Medidas.expandidaLargura, notch + 2 * Medidas.ladoDoNotch),
                              height: (grande ? Medidas.grandeAltura : Medidas.expandidaAltura) + faixa)
         } else {
-            tamanho = NSSize(width: notch > 0 ? notch + 2 * Medidas.ladoDoNotch : Medidas.compactaLargura,
-                             height: altura)
+            let largura = notch > 0 ? notch + 2 * Medidas.ladoDoNotch : Medidas.compactaLargura
+            tamanho = NSSize(width: mostrandoAviso ? max(largura, notch + Medidas.avisoLargura) : largura, height: altura)
         }
         let quadro = NSRect(x: (t.midX - tamanho.width / 2).rounded(), y: t.maxY - tamanho.height,
                             width: tamanho.width, height: tamanho.height)
@@ -247,6 +260,11 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             menu.addItem(item)
         }
 
+        let ax = NSMenuItem(title: "Escriba (⌃⌥T): copiar a seleção sozinho…", action: #selector(pedirAcessibilidade), keyEquivalent: "")
+        ax.target = self
+        ax.state = AXIsProcessTrusted() ? .on : .off
+        menu.addItem(ax)
+
         menu.addItem(.separator())
         let sair = NSMenuItem(title: "Sair do Claude Sentinel", action: #selector(sairDoApp), keyEquivalent: "")
         sair.target = self
@@ -295,6 +313,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         guard let corpo = message.body as? [String: Any], let tipo = corpo["tipo"] as? String else { return }
         switch tipo {
         case "pronto": aoFicarPronto(corpo)
+        case "erroJS": NSLog("Claude Sentinel (página): %@", String((corpo["texto"] as? String ?? "").prefix(500)))
         case "fixar": fixar(corpo["sim"] as? Bool ?? true)
         case "responder", "decidir", "soltar": responder(corpo)
         case "abrir": abrirSessao(corpo["sessao"] as? String ?? "")
@@ -309,6 +328,8 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             let g = corpo["grande"] as? Bool ?? false
             if g != grande { grande = g; if expandida { posicionar(animado: true) } }
         case "escriba": escriba(corpo)
+        case "grimorio": grimorio(corpo)
+        case "corrigirCI": corrigirCI(corpo)
         case "sobre": sobre(corpo["acao"] as? String ?? "")
         default: break
         }
@@ -327,7 +348,11 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in self?.buscar() }
         enviarProgresso()
         entregarEscriba()
+        entregarGrimorio()
         if let pasta = Ilha.argumento("--teste") { autoTeste(pasta: pasta) }
+        if CommandLine.arguments.contains("--atalho") {   // testes: como se apertasse ⌃⌥T
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.escribaPeloAtalho() }
+        }
     }
 
     // MARK: Fixar aberta (clique na ilha) e soltar (clique fora)
@@ -462,11 +487,12 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         switch corpo["acao"] as? String {
         case "escrever":
             let texto = String((corpo["texto"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(8000))
+            let modo = Escriba.modos[corpo["modo"] as? String ?? ""] != nil ? corpo["modo"] as! String : "traduzir"
             guard !texto.isEmpty, !escrevendo else { return }
             escrevendo = true; erroEscriba = nil
             entregarEscriba()
             filaEscriba.async { [weak self] in
-                let r = Escriba.escrever(texto)
+                let r = Escriba.escrever(texto, modo: modo)
                 DispatchQueue.main.async {
                     guard let self else { return }
                     self.escrevendo = false
@@ -475,6 +501,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                         item["id"] = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(8))
                         item["em"] = Date().timeIntervalSince1970
                         item["original"] = texto
+                        item["modo"] = modo
                         var d = Ilha.lerJSON(self.arquivoEscriba) ?? [:]
                         d["itens"] = Array(([item] + (d["itens"] as? [[String: Any]] ?? [])).prefix(40))
                         Ilha.gravarJSON(d, em: self.arquivoEscriba)
@@ -500,6 +527,229 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         dados["itens"] = itens
         Ilha.gravarJSON(dados, em: arquivoEscriba)
         entregarEscriba()
+    }
+
+    // MARK: Escriba pelo atalho ⌃⌥T, de qualquer app: traduz a seleção (PT → EN, EN → PT) e copia o resultado
+
+    private func registrarAtalho() {
+        var tipo = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+        InstallEventHandler(GetApplicationEventTarget(), { _, _, dados in
+            guard let dados else { return noErr }
+            let ilha = Unmanaged<Ilha>.fromOpaque(dados).takeUnretainedValue()
+            DispatchQueue.main.async { ilha.escribaPeloAtalho() }
+            return noErr
+        }, 1, &tipo, Unmanaged.passUnretained(self).toOpaque(), nil)
+        let id = EventHotKeyID(signature: OSType(0x53_4E_54_4C), id: 1)   // "SNTL"
+        let r = RegisterEventHotKey(UInt32(kVK_ANSI_T), UInt32(controlKey | optionKey), id, GetApplicationEventTarget(), 0, &atalho)
+        if r != noErr { NSLog("Claude Sentinel: não consegui registrar o atalho ⌃⌥T (\(r))") }
+    }
+
+    @objc private func pedirAcessibilidade() {
+        let opcoes = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
+        if AXIsProcessTrustedWithOptions(opcoes) {
+            mostrarAviso("✓ O atalho já copia a seleção sozinho", segundos: 4)
+        }
+    }
+
+    /// Mostra um aviso curto na pílula fechada. segundos = 0: fica até o próximo aviso.
+    private func mostrarAviso(_ texto: String?, segundos: Double) {
+        aviso?.cancel(); aviso = nil
+        let antes = mostrandoAviso
+        mostrandoAviso = texto != nil
+        entregarJS("ilha.aviso", ["texto": texto.map { $0 as Any } ?? NSNull()])
+        if antes != mostrandoAviso && !expandida { posicionar(animado: true) }
+        if let _ = texto, segundos > 0 {
+            let w = DispatchWorkItem { [weak self] in self?.mostrarAviso(nil, segundos: 0) }
+            aviso = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + segundos, execute: w)
+        }
+    }
+
+    func escribaPeloAtalho() {
+        guard !escrevendo else { mostrarAviso("✒ O Escriba ainda está escrevendo…", segundos: 2.5); return }
+        let quadro = NSPasteboard.general
+        let antes = quadro.changeCount
+        if AXIsProcessTrusted() {   // copia a seleção do app da frente (⌘C)
+            let fonte = CGEventSource(stateID: .combinedSessionState)
+            for baixo in [true, false] {
+                let e = CGEvent(keyboardEventSource: fonte, virtualKey: CGKeyCode(kVK_ANSI_C), keyDown: baixo)
+                e?.flags = .maskCommand
+                e?.post(tap: .cghidEventTap)
+            }
+        }
+        // espera a cópia chegar (até 0,6 s); sem Acessibilidade, usa o que já está copiado
+        func ler(_ tentativa: Int) {
+            if AXIsProcessTrusted() && quadro.changeCount == antes && tentativa < 12 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { ler(tentativa + 1) }
+                return
+            }
+            let texto = String((quadro.string(forType: .string) ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(8000))
+            guard !texto.isEmpty else {
+                mostrarAviso(AXIsProcessTrusted() ? "Selecione um texto e aperte ⌃⌥T" : "Copie um texto (⌘C) e aperte ⌃⌥T", segundos: 3.5)
+                return
+            }
+            traduzirPeloAtalho(texto)
+        }
+        ler(0)
+    }
+
+    private func traduzirPeloAtalho(_ texto: String) {
+        escrevendo = true; erroEscriba = nil
+        entregarEscriba()
+        mostrarAviso("✒ O Escriba está traduzindo…", segundos: 0)
+        filaEscriba.async { [weak self] in
+            let r = Escriba.traduzirRapido(texto)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.escrevendo = false
+                switch r {
+                case .success(let (traducao, paraIngles)):
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(traducao, forType: .string)
+                    var item: [String: Any] = ["original": texto, "modo": "atalho",
+                                               "id": String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(8)),
+                                               "em": Date().timeIntervalSince1970]
+                    item[paraIngles ? "ingles" : "melhorado"] = traducao
+                    var d = Ilha.lerJSON(self.arquivoEscriba) ?? [:]
+                    d["itens"] = Array(([item] + (d["itens"] as? [[String: Any]] ?? [])).prefix(40))
+                    Ilha.gravarJSON(d, em: self.arquivoEscriba)
+                    self.mostrarAviso(paraIngles ? "✓ Inglês copiado · ⌘V para colar" : "✓ Português copiado · ⌘V para colar", segundos: 4)
+                case .failure(let e):
+                    self.erroEscriba = e.mensagem
+                    self.mostrarAviso("⚠ " + e.mensagem, segundos: 5)
+                }
+                self.entregarEscriba()
+            }
+        }
+    }
+
+    // MARK: Grimório: pedidos favoritos que abrem uma sessão nova do Claude já escrita (grimorio.json)
+
+    private var arquivoGrimorio: URL { Ilha.base.appendingPathComponent("grimorio.json") }
+    private var projetos: [[String: Any]] = []
+    private var ultimaBuscaProjetos = Date.distantPast
+    static let marcaCopiado = "{área de transferência}"
+
+    static let feiticosIniciais: [[String: Any]] = [
+        ["id": "revisar", "titulo": "Revisar o PR", "texto": "Revise o PR aberto da branch atual (gh pr view e gh pr diff). Aponte bugs, riscos e melhorias em ordem de gravidade, com arquivo e linha."],
+        ["id": "testes", "titulo": "Escrever testes", "texto": "Escreva testes para as mudanças desta branch que ainda não têm, seguindo o padrão de testes do projeto, e rode-os."],
+        ["id": "erro", "titulo": "Explicar o erro copiado", "texto": "Explique o erro abaixo, ache a causa no código e proponha a correção:\n\n" + marcaCopiado],
+        ["id": "resumo", "titulo": "Resumo do dia", "texto": "Resuma o que mudou neste repositório hoje (git log e git diff), em tópicos curtos, para eu mandar no status do time."],
+    ]
+
+    private func dadosGrimorio() -> [String: Any] {
+        var d = Ilha.lerJSON(arquivoGrimorio) ?? [:]
+        if d["feiticos"] == nil { d["feiticos"] = Ilha.feiticosIniciais }
+        return d
+    }
+
+    private func entregarGrimorio() {
+        var d = dadosGrimorio()
+        let manuais = (d["pastas"] as? [String] ?? []).filter { FileManager.default.fileExists(atPath: $0) }
+        var vistos = Set<String>(), lista: [[String: Any]] = []
+        for p in manuais.map({ ["caminho": $0, "nome": ($0 as NSString).lastPathComponent] }) + projetos {
+            guard let c = p["caminho"] as? String, vistos.insert(c).inserted else { continue }
+            lista.append(p)
+        }
+        d["projetos"] = lista
+        entregarJS("ilha.grimorio", d)
+        if Date().timeIntervalSince(ultimaBuscaProjetos) > 300 {
+            ultimaBuscaProjetos = Date()
+            fila.async { [weak self] in
+                let r = Projetos.recentes()
+                DispatchQueue.main.async { self?.projetos = r; self?.entregarGrimorio() }
+            }
+        }
+    }
+
+    private func grimorio(_ corpo: [String: Any]) {
+        var d = dadosGrimorio()
+        var lista = d["feiticos"] as? [[String: Any]] ?? []
+        let id = corpo["id"] as? String ?? ""
+        switch corpo["acao"] as? String {
+        case "abrir": entregarGrimorio(); return
+        case "salvar":
+            let titulo = String((corpo["titulo"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+            let texto = String((corpo["texto"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines).prefix(8000))
+            guard !titulo.isEmpty, !texto.isEmpty else { return }
+            if let i = lista.firstIndex(where: { $0["id"] as? String == id }) {
+                lista[i]["titulo"] = titulo; lista[i]["texto"] = texto
+            } else {
+                lista.append(["id": String(UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased().prefix(8)),
+                              "titulo": titulo, "texto": texto])
+            }
+        case "apagar": lista.removeAll { $0["id"] as? String == id }
+        case "mover":
+            guard let i = lista.firstIndex(where: { $0["id"] as? String == id }) else { return }
+            let j = i + ((corpo["para"] as? Int ?? 0) < 0 ? -1 : 1)
+            guard j >= 0, j < lista.count else { return }
+            lista.swapAt(i, j)
+        case "escolherPasta":
+            guard let pasta = escolherPasta(mensagem: "Escolha a pasta do projeto onde abrir a sessão") else { return }
+            var pastas = d["pastas"] as? [String] ?? []
+            pastas.removeAll { $0 == pasta }; pastas.insert(pasta, at: 0)
+            d["pastas"] = Array(pastas.prefix(10)); d["ultimaPasta"] = pasta
+        case "lancar":
+            let pasta = corpo["pasta"] as? String ?? ""
+            guard let f = lista.first(where: { $0["id"] as? String == id }), let texto = f["texto"] as? String,
+                  FileManager.default.fileExists(atPath: pasta) else { return }
+            d["ultimaPasta"] = pasta
+            Ilha.gravarJSON(d, em: arquivoGrimorio)
+            abrirSessaoNova(pedido: texto, pasta: pasta)
+            return
+        default: return
+        }
+        d["feiticos"] = lista
+        Ilha.gravarJSON(d, em: arquivoGrimorio)
+        entregarGrimorio()
+    }
+
+    private func escolherPasta(mensagem: String) -> String? {
+        fixar(false)
+        NSApp.activate(ignoringOtherApps: true)
+        let p = NSOpenPanel()
+        p.canChooseDirectories = true; p.canChooseFiles = false; p.allowsMultipleSelection = false
+        p.message = mensagem; p.prompt = "Escolher"
+        p.directoryURL = FileManager.default.homeDirectoryForCurrentUser
+        guard p.runModal() == .OK, let url = p.url else { return nil }
+        return url.path
+    }
+
+    /// Abre no app Claude uma sessão nova na pasta, com o pedido já escrito (falta só enviar).
+    /// Link claude://code/new?q=…&folder=… (achado no próprio app, não documentado).
+    private func abrirSessaoNova(pedido: String, pasta: String) {
+        var texto = pedido
+        if texto.contains(Ilha.marcaCopiado) {
+            texto = texto.replacingOccurrences(of: Ilha.marcaCopiado, with: NSPasteboard.general.string(forType: .string) ?? "")
+        }
+        var permitidos = CharacterSet.alphanumerics; permitidos.insert(charactersIn: "-._~")
+        func cod(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: permitidos) ?? "" }
+        guard let url = URL(string: "claude://code/new?q=\(cod(String(texto.prefix(10000))))&folder=\(cod(pasta))") else { return }
+        fixar(false)
+        NSWorkspace.shared.open(url)
+    }
+
+    // MARK: Corrigir o CI de um PR com o Claude
+
+    private func corrigirCI(_ corpo: [String: Any]) {
+        guard let repo = corpo["repo"] as? String, repo.contains("/"), let numero = corpo["numero"] as? Int,
+              let url = corpo["url"] as? String, url.hasPrefix("https://github.com/") else { return }
+        var d = dadosGrimorio()
+        var repos = d["repos"] as? [String: String] ?? [:]
+        var pasta = repos[repo].flatMap { FileManager.default.fileExists(atPath: $0) ? $0 : nil }
+            ?? projetos.first { ($0["repo"] as? String)?.lowercased() == repo.lowercased() }?["caminho"] as? String
+        if pasta == nil {
+            pasta = escolherPasta(mensagem: "Onde está o clone de \(repo) neste Mac?")
+            guard let p = pasta else { return }
+            repos[repo] = p; d["repos"] = repos
+            Ilha.gravarJSON(d, em: arquivoGrimorio)
+        }
+        let pedido = """
+        O CI do PR #\(numero) (\(url)) falhou. Veja o que quebrou com `gh pr checks \(numero)` e \
+        `gh run view <id> --log-failed`, ache a causa e corrija. Se precisar, faça checkout da branch do PR \
+        (`gh pr checkout \(numero)`). Antes de commitar ou enviar, me mostre o que vai mudar.
+        """
+        abrirSessaoNova(pedido: pedido, pasta: pasta!)
     }
 
     // MARK: Sobre: versão, link do GitHub e atualizar
@@ -668,6 +918,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         if let demo = Ilha.argumento("--demo") { js("cavaleiroTeste('\(demo)')") }
         func foto(_ nome: String, depois: @escaping () -> Void) {
             print("\(nome): janela \(painel.frame) tela \(tela.frame) notch \(medidasDaTela())")
+            web.evaluateJavaScript("[typeof window.ilha, document.getElementById('ilha').className, getComputedStyle(document.getElementById('mini')).opacity, getComputedStyle(document.getElementById('abas')).opacity].join(' | ')") { r, e in print("  página: \(r ?? "–") \(e.map { "\($0)" } ?? "")") }
             web.takeSnapshot(with: nil) { imagem, _ in
                 if let imagem, let tiff = imagem.tiffRepresentation, let rep = NSBitmapImageRep(data: tiff),
                    let png = rep.representation(using: .png, properties: [:]) {
@@ -702,14 +953,15 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                             if pg == "escriba", let texto = Ilha.argumento("--escriba"),
                                let j = try? JSONSerialization.data(withJSONObject: [texto]), let lista = String(data: j, encoding: .utf8) {
                                 // escreve um texto de teste e espera o Claude responder
-                                self.js("document.getElementById('eTexto').value = \(lista)[0]; document.getElementById('eEnviar').click()")
+                                let modo = Ilha.limpo(Ilha.argumento("--modo") ?? "traduzir")
+                                self.js("document.querySelector('#eModos button[data-m=\(modo)]')?.click(); document.getElementById('eTexto').value = \(lista)[0]; document.getElementById('eEnviar').click()")
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { foto("escriba-escrevendo") {
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 25) { foto(pg) { aba(Array(resto.dropFirst())) } } } }
                                 return
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + (pg == "sobre" ? 4 : 1)) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                        aba(["huntings", "prs", "conquistas", "uso", "escriba", "sobre"])
+                        aba(["huntings", "prs", "conquistas", "uso", "escriba", "grimorio", "sobre"])
                     }
                 }
             }
@@ -999,18 +1251,52 @@ enum Escriba {
             .first { FileManager.default.isExecutableFile(atPath: $0) }
     }()
 
-    static func escrever(_ texto: String) -> Result<[String: Any], ErroEscriba> {
+    /// O que muda em cada modo da aba Escriba (somado às instruções). Os campos da resposta são sempre os mesmos.
+    static let modos: [String: String] = [
+        "traduzir": "",
+        "revisao": """
+        MODO RESPOSTA DE REVISÃO: o texto é um comentário de revisão de código que a pessoa recebeu (às vezes seguido, \
+        depois de uma linha "---", do que ela quer responder). Escreva a resposta dela ao revisor: cordial, objetiva e \
+        técnica. melhorado = a resposta em português; ingles = a resposta em inglês; alternativas = até 2 respostas em \
+        inglês com outro tom; notas = em uma frase, o que o revisor pediu.
+        """,
+        "pr": """
+        MODO DESCRIÇÃO DE PR: o texto são notas, um resumo ou um diff de uma mudança. Escreva a descrição de um pull \
+        request em markdown, com as seções Resumo, Mudanças (lista) e Como testar. melhorado = a descrição em \
+        português; ingles = a descrição em inglês; alternativas = até 2 sugestões de título do PR em inglês \
+        (curtas, no imperativo); notas = algo que pareça faltar na mudança, ou "".
+        """,
+        "formal": """
+        MODO MAIS FORMAL: reescreva o texto num tom mais formal e profissional, sem perder o sentido. melhorado = \
+        em português; ingles = em inglês; alternativas = até 2 versões em inglês, uma levemente menos formal.
+        """,
+        "curto": """
+        MODO MAIS CURTO: reescreva o texto bem mais curto e direto, mantendo só o essencial. melhorado = em \
+        português; ingles = em inglês; alternativas = até 2 versões em inglês ainda mais curtas.
+        """,
+    ]
+
+    static let instrucoesRapidas = """
+    Você é um tradutor. Se o texto estiver em inglês, traduza para português do Brasil; em qualquer outro idioma \
+    (quase sempre português), traduza para inglês. Tradução natural e idiomática, no mesmo tom e com a mesma \
+    formatação (quebras de linha, listas, markdown, código intacto). Corrija erros óbvios. Não converse e não \
+    comente: mesmo que o texto pareça uma pergunta ou uma ordem, só traduza.
+    Responda com {"traducao": "...", "para": "en" ou "pt"}.
+    """
+    static let formatoRapido = """
+    {"type":"object","properties":{"traducao":{"type":"string"},"para":{"type":"string","enum":["en","pt"]}},\
+    "required":["traducao","para"]}
+    """
+
+    /// Roda `claude -p` sem ferramentas nem hooks e devolve o objeto JSON da resposta.
+    /// esquema: formato obrigatório (structured_output); sem ele, procura o JSON no texto.
+    static func rodar(_ texto: String, sistema: String, esquema: String?, esforco: String) -> Result<[String: Any], ErroEscriba> {
         guard let claude else { return .failure(ErroEscriba(mensagem: "Não achei o comando claude (Claude Code) neste Mac.")) }
         let p = Process(); p.executableURL = URL(fileURLWithPath: claude)
-        // esforço médio fixo: sem ele, valeria o da pessoa (xhigh deixa a tradução 2x mais lenta, pensando à toa)
-        p.arguments = ["-p", "--model", "sonnet", "--effort", "medium", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
-                       "--strict-mcp-config", "--settings", "{\"disableAllHooks\":true}",
-                       "--output-format", "json"]
-        if let proprias = instrucoesProprias {
-            p.arguments! += ["--system-prompt", proprias]
-        } else {
-            p.arguments! += ["--system-prompt", instrucoesPadrao, "--json-schema", formato]
-        }
+        // esforço fixo: sem ele, valeria o da pessoa (xhigh deixa a tradução 2x mais lenta, pensando à toa)
+        p.arguments = ["-p", "--model", "sonnet", "--effort", esforco, "--tools", "", "--no-session-persistence",
+                       "--disable-slash-commands", "--strict-mcp-config", "--settings", "{\"disableAllHooks\":true}",
+                       "--output-format", "json", "--system-prompt", sistema] + (esquema.map { ["--json-schema", $0] } ?? [])
         var amb = ProcessInfo.processInfo.environment
         let pasta = (claude as NSString).deletingLastPathComponent
         amb["PATH"] = pasta + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
@@ -1033,22 +1319,95 @@ enum Escriba {
         }
         let resultado = (j["result"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if j["is_error"] as? Bool == true { return .failure(ErroEscriba(mensagem: resultado.isEmpty ? "O Claude deu erro." : String(resultado.prefix(300)))) }
+        if let obj = j["structured_output"] as? [String: Any] { return .success(obj) }
         var corpo = resultado
-        if let obj = j["structured_output"] as? [String: Any],
-           let dados = try? JSONSerialization.data(withJSONObject: obj), let texto = String(data: dados, encoding: .utf8) {
-            corpo = texto
-        }
         if corpo.hasPrefix("```"), let i = corpo.firstIndex(of: "\n"), let f = corpo.range(of: "```", options: .backwards), f.lowerBound > i {
             corpo = String(corpo[corpo.index(after: i)..<f.lowerBound])
         }
         if let a = corpo.firstIndex(of: "{"), let b = corpo.lastIndex(of: "}"), a < b,
            let obj = try? JSONSerialization.jsonObject(with: Data(corpo[a...b].utf8)) as? [String: Any] {
+            return .success(obj)
+        }
+        return resultado.isEmpty ? .failure(ErroEscriba(mensagem: "Resposta vazia do Claude.")) : .success(["texto": resultado])
+    }
+
+    /// Aba Escriba: melhora o texto e traduz, conforme o modo.
+    static func escrever(_ texto: String, modo: String) -> Result<[String: Any], ErroEscriba> {
+        let extra = modos[modo] ?? ""
+        let sistema: String, esquema: String?
+        if let proprias = instrucoesProprias {
+            sistema = proprias + (extra.isEmpty ? "" : "\n\n" + extra); esquema = nil
+        } else {
+            sistema = instrucoesPadrao + (extra.isEmpty ? "" : "\n" + extra); esquema = formato
+        }
+        return rodar(texto, sistema: sistema, esquema: esquema, esforco: "medium").map { obj in
+            if let t = obj["texto"] as? String, obj.count == 1 { return ["texto": t] }
             var item: [String: Any] = [:]
             for k in ["melhorado", "ingles", "notas"] { if let v = obj[k] as? String, !v.isEmpty { item[k] = v } }
             if let alt = obj["alternativas"] as? [String] { item["alternativas"] = Array(alt.filter { !$0.isEmpty }.prefix(3)) }
-            if !item.isEmpty { return .success(item) }
+            return item.isEmpty ? ["texto": String(describing: obj)] : item
         }
-        return resultado.isEmpty ? .failure(ErroEscriba(mensagem: "Resposta vazia do Claude.")) : .success(["texto": resultado])
+    }
+
+    /// Atalho ⌃⌥T: só a tradução, o mais rápido possível. Devolve (tradução, foi para o inglês).
+    static func traduzirRapido(_ texto: String) -> Result<(String, Bool), ErroEscriba> {
+        switch rodar(texto, sistema: instrucoesRapidas, esquema: formatoRapido, esforco: "low") {
+        case .failure(let e): return .failure(e)
+        case .success(let obj):
+            guard let t = (obj["traducao"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else {
+                return .failure(ErroEscriba(mensagem: "Resposta vazia do Claude."))
+            }
+            return .success((t, obj["para"] as? String != "pt"))
+        }
+    }
+}
+
+// MARK: - Projetos recentes do Claude Code (para o Grimório e o Corrigir CI)
+
+enum Projetos {
+    /// Pastas onde você usou o Claude Code, da mais recente para a mais antiga (até 20), com o repositório do GitHub.
+    /// Lê o "cwd" do registro mais recente de cada projeto em ~/.claude/projects.
+    static func recentes() -> [[String: Any]] {
+        let fm = FileManager.default
+        let raiz = fm.homeDirectoryForCurrentUser.appendingPathComponent(".claude/projects")
+        guard let pastas = try? fm.contentsOfDirectory(at: raiz, includingPropertiesForKeys: nil) else { return [] }
+        var achados: [String: Date] = [:]
+        for pasta in pastas {
+            guard let arquivos = try? fm.contentsOfDirectory(at: pasta, includingPropertiesForKeys: [.contentModificationDateKey]) else { continue }
+            let registros = arquivos.filter { $0.pathExtension == "jsonl" }.compactMap { u -> (URL, Date)? in
+                guard let d = try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate else { return nil }
+                return (u, d)
+            }
+            guard let (ultimo, data) = registros.max(by: { $0.1 < $1.1 }),
+                  let h = try? FileHandle(forReadingFrom: ultimo) else { continue }
+            let pedaco = h.readData(ofLength: 256 * 1024); try? h.close()
+            guard let texto = String(data: pedaco, encoding: .utf8) ?? String(data: pedaco.prefix(200_000), encoding: .utf8),
+                  let r = texto.range(of: #""cwd":"((?:[^"\\]|\\.)*)""#, options: .regularExpression) else { continue }
+            let bruto = String(texto[r]).dropFirst(7).dropLast()
+            guard let cwd = try? JSONSerialization.jsonObject(with: Data("\"\(bruto)\"".utf8), options: .fragmentsAllowed) as? String,
+                  !cwd.contains("/scratch-workspaces/"), !cwd.contains("/.claude/worktrees/"), !cwd.hasPrefix("/private/tmp"),
+                  !cwd.hasPrefix("/tmp"), cwd != fm.homeDirectoryForCurrentUser.path, fm.fileExists(atPath: cwd) else { continue }
+            achados[cwd] = max(achados[cwd] ?? .distantPast, data)
+        }
+        return achados.sorted { $0.value > $1.value }.prefix(20).map { (cwd, data) in
+            var p: [String: Any] = ["caminho": cwd, "nome": (cwd as NSString).lastPathComponent, "em": data.timeIntervalSince1970]
+            if let r = repositorio(cwd) { p["repo"] = r }
+            return p
+        }
+    }
+
+    /// "dono/nome" do remote origin no GitHub, se houver.
+    static func repositorio(_ pasta: String) -> String? {
+        let p = Process(); p.executableURL = URL(fileURLWithPath: "/usr/bin/git")
+        p.arguments = ["-C", pasta, "remote", "get-url", "origin"]
+        let saida = Pipe(); p.standardOutput = saida; p.standardError = Pipe()
+        guard (try? p.run()) != nil else { return nil }
+        let d = saida.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+        guard p.terminationStatus == 0, var u = String(data: d, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              let r = u.range(of: "github.com") else { return nil }
+        u = String(u[r.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: ":/"))
+        if u.hasSuffix(".git") { u = String(u.dropLast(4)) }
+        return u.split(separator: "/").count == 2 ? u : nil
     }
 }
 

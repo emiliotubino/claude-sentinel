@@ -28,7 +28,7 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há seis abas (também trocam com rolagem lateral do trackpad):
+No topo há sete abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
   derrotados hoje (clique para ir à aba de cada um). Com duas ou mais sessões ativas (trabalhando, com pedido ou
@@ -49,7 +49,10 @@ No topo há seis abas (também trocam com rolagem lateral do trackpad):
   urgente 8. Caçada não concluída passa para o dia seguinte (marcada com "↻ 2 d"); **Histórico** mostra o que foi
   concluído por dia. Crie na ilha ou pelo Claude: `/claude-sentinel:cacada revisar o PR do cache, urgente`.
 - **PRs:** seus PRs abertos nos últimos 7 dias, com CI, revisão e conflito (problemas primeiro), e os mesclados
-  hoje. Clique para abrir no GitHub. Atualiza a cada 5 min ou no ↻.
+  hoje. Clique para abrir no GitHub. Atualiza a cada 5 min ou no ↻. PR com CI falhando ganha o botão
+  **⚒ Corrigir com o Claude**: abre uma sessão nova no app Claude, na pasta do repositório, já com o pedido de
+  investigar a falha (`gh pr checks`, `gh run view --log-failed`) e corrigir; você só envia. A pasta vem dos
+  projetos onde você usou o Claude Code; se não achar, a ilha pergunta uma vez e lembra.
 - **Conquistas:** nível e XP, seus PRs abertos e mesclados na semana, no mês e no ano (pelo GitHub CLI, `gh`, já
   logado; consulta a cada 15 min), orcs derrotados, sessões terminadas e medalhas.
   XP: PR aberto 50, PR mesclado 100, sessão terminada 10, orc 1, hour de caçada 25. O nível n pede 100·n² XP.
@@ -61,10 +64,33 @@ No topo há seis abas (também trocam com rolagem lateral do trackpad):
   - Os tokens são somados dos registros do Claude Code em `~/.claude/projects/` (formato interno, pode mudar).
 - **Escriba:** escreva um texto (Enter envia, ⇧Enter quebra a linha) e o escriba devolve o português melhorado,
   a tradução para inglês e até duas outras formas em inglês, cada uma com **Copiar**. A ilha cresce nesta aba.
-  Usa o Claude Code do seu Mac (`claude -p`, modelo Sonnet, sem ferramentas e sem hooks; conta no seu plano, cerca
-  de 8 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
+  Modos:
+  - **Traduzir** (padrão);
+  - **Responder revisão:** cole o comentário do revisor (e, depois de uma linha `---`, o que quer dizer); vem a
+    resposta em português e inglês, outras duas em inglês e um resumo do pedido;
+  - **Descrição de PR:** cole notas, um resumo ou o diff; vem a descrição (Resumo, Mudanças, Como testar) em
+    português e inglês e sugestões de título;
+  - **Mais formal** e **Mais curto:** reescreve o texto nos dois idiomas.
+
+  Usa o Claude Code do seu Mac (`claude -p`, modelo Sonnet com esforço médio, sem ferramentas e sem hooks; conta
+  no seu plano, de 5 a 10 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
   suas instruções em `~/.claude-sentinel/escriba.md` (a resposta precisa continuar no formato JSON das instruções
   padrão, em `macos/Sources/main.swift`).
+
+- **Grimório:** seus pedidos favoritos ao Claude ("feitiços"). Escolha a pasta (os projetos onde você usou o
+  Claude Code, ou **Outra pasta…**) e clique em **Lançar ↗**: abre uma sessão nova no app Claude, naquela pasta,
+  com o pedido já escrito; você só envia. Vem com quatro (revisar o PR, escrever testes, explicar o erro copiado,
+  resumo do dia); crie, edite (✎), reordene (↑) e apague (× duas vezes) os seus. Escreva
+  `{área de transferência}` no pedido para colar ali o que estiver copiado. Fica em
+  `~/.claude-sentinel/grimorio.json`. Usa o link `claude://code/new` do app Claude (não documentado; pode mudar).
+
+**Escriba em qualquer app (⌃⌥T):** selecione um texto em qualquer lugar e aperte **⌃⌥T** (Control + Option + T).
+Se o texto estiver em inglês, vem em português; em português (ou outro idioma), vem em inglês. A tradução vai para
+a área de transferência (é só ⌘V) e para o histórico do Escriba; a pílula avisa enquanto traduz e quando copiou.
+Sem permissão de Acessibilidade, copie o texto antes (⌘C, depois ⌃⌥T). Para a ilha copiar a seleção sozinha,
+clique com o botão direito na ilha › **Escriba (⌃⌥T): copiar a seleção sozinho…** e permita o Claude Sentinel em
+Ajustes do Sistema › Privacidade e Segurança › Acessibilidade. Como o app é assinado só localmente, depois de
+recompilar (ou atualizar) pode ser preciso permitir de novo.
 
 Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub, e o Escriba manda o texto ao Claude.
 
