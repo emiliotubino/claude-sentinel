@@ -28,7 +28,8 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
 No topo há cinco abas (também trocam com rolagem lateral do trackpad):
 
-- **Cena:** a animação. Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
+- **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
+  derrotados hoje (clique para ir à aba de cada um). Quando uma sessão espera você, aparece **Ir até a sessão ↗**: no app Claude abre a própria
   sessão (pelo link `claude://code/continue`, que não é documentado e pode mudar); no terminal ou editor, traz o
   app para frente.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):

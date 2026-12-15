@@ -325,6 +325,16 @@
     $('irCena').hidden = !(e.mode === 'waiting' && e.sessaoEsperando) || !$('pergunta').hidden;
   }
 
+  // ---------- placar da Cena: caçadas de hoje, PRs abertos, orcs de hoje ----------
+  function placar() {
+    const hoje = dia();
+    const feitas = cacadas.filter((c) => c.feita === hoje).length, abertas = cacadas.filter((c) => !c.feita).length;
+    $('plCacadas').textContent = `${feitas}/${feitas + abertas}`;
+    $('plPRs').textContent = listaPRs.itens ? listaPRs.itens.filter((p) => p.estado === 'OPEN').length : '–';
+    $('plOrcs').textContent = (((progresso.orcsDia || {})[hoje] || 0) + pendente.orcs).toLocaleString('pt-BR');
+  }
+  document.querySelectorAll('#placar button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); irPara(b.dataset.ir); }));
+
   // ---------- XP: junta os eventos e manda ao app a cada 10 s ----------
   const pendente = { orcs: 0, sessoes: 0 };
   window.sentinela.aoEvento = (tipo, n) => { if (tipo in pendente) pendente[tipo] += n; };
@@ -359,7 +369,7 @@
       cacadas = lista; if (pagina === 'huntings') desenharCacadas();
     },
   };
-  setInterval(() => { mini(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); }, 1000);
+  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); }, 1000);
   window.ilha.expandir(false);
   desenharConquistas(); desenharUso(); mini();
 })();

@@ -141,3 +141,11 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 .selo { flex: none; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
 .selo.verde { background: #14532d; color: #bbf7d0; } .selo.vermelho { background: #7f1d1d; color: #fecaca; }
 .selo.cinza { background: #27272a; color: #d4d4d8; } .selo.roxo { background: #4c1d95; color: #ddd6fe; }
+
+/* ---------- placar da Cena ---------- */
+#placar { position: absolute; top: 8px; right: 10px; z-index: 1; display: flex; gap: 5px; }
+#placar button { all: unset; cursor: pointer; display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 8px;
+  background: #000000a8; border: 1px solid #ffffff26; color: #fafafa; font-size: 12px; backdrop-filter: blur(4px); }
+#placar button:hover { background: #000000d0; border-color: #ffffff55; }
+#placar i { font-style: normal; font-size: 12px; } #placar svg { color: #a78bfa; }
+#placar b { font-variant-numeric: tabular-nums; font-weight: 800; }

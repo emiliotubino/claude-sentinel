@@ -420,6 +420,17 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             let n = (corpo[chave] as? NSNumber)?.intValue ?? 0
             if n > 0 { p[chave] = ((p[chave] as? NSNumber)?.intValue ?? 0) + min(n, 1000) }
         }
+        // orcs por dia (para o placar "orcs hoje"); guarda 60 dias
+        let orcs = min((corpo["orcs"] as? NSNumber)?.intValue ?? 0, 1000)
+        if orcs > 0 {
+            let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd"
+            var dias = p["orcsDia"] as? [String: Int] ?? [:]
+            let hoje = f.string(from: Date())
+            dias[hoje, default: 0] += orcs
+            let limite = f.string(from: Date().addingTimeInterval(-60 * 86400))
+            dias = dias.filter { $0.key >= limite }
+            p["orcsDia"] = dias
+        }
         Ilha.gravarJSON(p, em: arquivoProgresso)
         enviarProgresso()
     }
