@@ -367,7 +367,7 @@
   function estadoEscriba() {
     const e = $('eEstado');
     e.classList.toggle('erro', !!escriba.erro && !escriba.escrevendo);
-    e.textContent = escriba.escrevendo ? `✒ O escriba está escrevendo… ${Math.round((Date.now() - (desdeEscrita || Date.now())) / 1000)} s`
+    e.textContent = escriba.escrevendo ? `✒ O Escriba está transcrevendo a mensagem… ${Math.round((Date.now() - (desdeEscrita || Date.now())) / 1000)} s`
       : escriba.erro ? '⚠ ' + escriba.erro : '';
     $('eEnviar').disabled = !!escriba.escrevendo;
   }
