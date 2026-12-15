@@ -280,7 +280,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
 </style>
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="grimorio">Grimório</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="grimorio" hidden>Grimório</button>
     <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
@@ -358,7 +358,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
   <section id="sobre" class="pg" hidden>
     <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
     <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
-      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app) e abre sessões com seus pedidos favoritos do Grimório.</p>
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app).</p>
     <div class="slinhas">
       <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
       <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>
@@ -811,7 +811,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'agenda', 'huntings', 'prs', 'conquistas', 'uso', 'escriba', 'grimorio'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'agenda', 'huntings', 'prs', 'conquistas', 'uso', 'escriba'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });

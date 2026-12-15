@@ -28,7 +28,7 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há oito abas (também trocam com rolagem lateral do trackpad):
+No topo há sete abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
   derrotados hoje (clique para ir à aba de cada um). Com duas ou mais sessões ativas (trabalhando, com pedido ou
@@ -85,15 +85,6 @@ No topo há oito abas (também trocam com rolagem lateral do trackpad):
   no seu plano, de 5 a 10 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
   suas instruções em `~/.claude-sentinel/escriba.md` (a resposta precisa continuar no formato JSON das instruções
   padrão, em `macos/Sources/main.swift`).
-
-- **Grimório:** seus pedidos favoritos ao Claude ("feitiços"). Escolha a pasta (os projetos onde você usou o
-  Claude Code, ou **Outra pasta…**) e clique em **Lançar ↗**: abre uma sessão nova no app Claude, naquela pasta,
-  com o pedido já escrito; você só envia. Vem com quatro (revisar o PR, escrever testes, explicar o erro copiado,
-  resumo do dia); crie, edite (✎), reordene (↑) e apague (× duas vezes) os seus. Escreva
-  `{área de transferência}` no pedido para colar ali o que estiver copiado. Fica em
-  `~/.claude-sentinel/grimorio.json`. Usa o link `claude://code/new` do app Claude (não documentado; pode mudar).
-  A ilha não entra nas pastas dos projetos (a lista vem dos registros do Claude Code): assim o macOS não pede
-  acesso a Downloads, Documentos ou Mesa.
 
 **Escriba em qualquer app (⌃⌥T):** selecione um texto em qualquer lugar e aperte **⌃⌥T** (Control + Option + T).
 Se o texto estiver em inglês, vem em português; em português (ou outro idioma), vem em inglês. A tradução vai para

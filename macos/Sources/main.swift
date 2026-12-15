@@ -1092,7 +1092,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + (pg == "sobre" ? 4 : 1)) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                        aba(["agenda", "huntings", "prs", "conquistas", "uso", "escriba", "grimorio", "sobre"])
+                        aba(["agenda", "huntings", "prs", "conquistas", "uso", "escriba", "sobre"])
                     }
                 }
             }
