@@ -202,6 +202,8 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
 /* ---------- PRs: corrigir o CI com o Claude ---------- */
 .pr button.corrigir { all: unset; cursor: pointer; flex: none; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: #1e3a8a; color: #bfdbfe; }
 .pr button.corrigir:hover { background: #1d4ed8; color: #fff; }
+.pr button.revisar { all: unset; cursor: pointer; flex: none; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 5px; background: #3b0764; color: #e9d5ff; }
+.pr button.revisar:hover { background: #6d28d9; color: #fff; }
 
 /* ---------- aviso na pílula fechada (Escriba pelo atalho) ---------- */
 #miniAviso { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 14px 0 calc(var(--notch, 0px) / 2 + 14px);

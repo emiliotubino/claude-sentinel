@@ -329,7 +329,8 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             if g != grande { grande = g; if expandida { posicionar(animado: true) } }
         case "escriba": escriba(corpo)
         case "grimorio": grimorio(corpo)
-        case "corrigirCI": corrigirCI(corpo)
+        case "corrigirCI": sessaoDoPR(corpo, revisar: false)
+        case "revisarPR": sessaoDoPR(corpo, revisar: true)
         case "sobre": sobre(corpo["acao"] as? String ?? "")
         default: break
         }
@@ -729,9 +730,33 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         NSWorkspace.shared.open(url)
     }
 
-    // MARK: Corrigir o CI de um PR com o Claude
+    // MARK: PRs com o Claude: corrigir o CI e AI Review (revisão de tech lead)
 
-    private func corrigirCI(_ corpo: [String: Any]) {
+    static func pedidoDeRevisao(numero: Int, url: String) -> String {
+        """
+        Revise o PR #\(numero) (\(url)) como o tech lead deste projeto. É só revisão: não altere código, não faça \
+        commit e não publique nada no GitHub sem eu pedir.
+
+        1. Leia o PR inteiro: `gh pr view \(numero) --comments` (descrição, discussão) e `gh pr diff \(numero)`.
+        2. Antes de julgar, aprenda o padrão do projeto: CLAUDE.md, README, CONTRIBUTING e os outros .md de \
+        convenções, arquitetura e decisões (docs/, .github/, ADRs), as configurações de lint e formatação, e o \
+        código vizinho aos arquivos alterados. Baseie a revisão nesse padrão, não em preferência pessoal.
+        3. Avalie: aderência ao padrão do projeto, corretude e casos de borda, nomes e organização, testes \
+        (o que falta cobrir), segurança, desempenho, e se o PR faz o que a descrição diz.
+        4. Responda com:
+           - **Resumo:** o que o PR faz, em 2 ou 3 linhas, e o seu veredito (aprovar, aprovar com ajustes, pedir mudanças);
+           - **Pontos encontrados**, por gravidade (bloqueante, importante, sugestão), cada um com `arquivo:linha`, \
+        o problema, qual padrão ou .md do projeto ele contraria (quando for o caso) e a sugestão;
+           - **Perguntas para o autor:** onde houver inconsistência, ambiguidade ou ação pouco clara que mereça \
+        comentário, uma pergunta pertinente e objetiva, já escrita para colar como comentário no PR, com o \
+        `arquivo:linha` a que se refere.
+
+        Se eu pedir depois, publique os comentários no PR.
+        """
+    }
+
+    /// Corrigir o CI ou AI Review: abre uma sessão nova na pasta do repositório do PR, com o pedido já escrito.
+    private func sessaoDoPR(_ corpo: [String: Any], revisar: Bool) {
         guard let repo = corpo["repo"] as? String, repo.contains("/"), let numero = corpo["numero"] as? Int,
               let url = corpo["url"] as? String, url.hasPrefix("https://github.com/") else { return }
         var d = dadosGrimorio()
@@ -745,7 +770,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             repos[repo] = p; d["repos"] = repos
             Ilha.gravarJSON(d, em: arquivoGrimorio)
         }
-        let pedido = """
+        let pedido = revisar ? Ilha.pedidoDeRevisao(numero: numero, url: url) : """
         O CI do PR #\(numero) (\(url)) falhou. Veja o que quebrou com `gh pr checks \(numero)` e \
         `gh run view <id> --log-failed`, ache a causa e corrija. Se precisar, faça checkout da branch do PR \
         (`gh pr checkout \(numero)`). Antes de commitar ou enviar, me mostre o que vai mudar.

@@ -284,8 +284,14 @@
         if (p.conflito) li.append(el('span', 'selo vermelho', 'Conflito'));
         const r = REVISAO[p.revisao]; if (r && !p.rascunho) li.append(el('span', 'selo ' + r[1], r[0]));
       }
+      if (p.estado === 'OPEN') {
+        const r = el('button', 'revisar', '✦ AI Review');
+        r.title = 'Abre uma sessão nova no app Claude que revisa o PR como um tech lead: segue o padrão de código e os .md do projeto e faz perguntas onde houver inconsistência ou ambiguidade';
+        r.addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'revisarPR', repo: p.repo, numero: p.numero, url: p.url }); });
+        li.append(r);
+      }
       if (p.estado === 'OPEN' && (p.ci === 'FAILURE' || p.ci === 'ERROR')) {
-        const c = el('button', 'corrigir', '⚒ Corrigir com o Claude');
+        const c = el('button', 'corrigir', '⚒ Corrigir CI');
         c.title = 'Abre uma sessão nova no app Claude, na pasta do repositório, pedindo para investigar e corrigir o CI';
         c.addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'corrigirCI', repo: p.repo, numero: p.numero, url: p.url }); });
         li.append(c);

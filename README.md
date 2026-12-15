@@ -49,8 +49,13 @@ No topo há sete abas (também trocam com rolagem lateral do trackpad):
   urgente 8. Caçada não concluída passa para o dia seguinte (marcada com "↻ 2 d"); **Histórico** mostra o que foi
   concluído por dia. Crie na ilha ou pelo Claude: `/claude-sentinel:cacada revisar o PR do cache, urgente`.
 - **PRs:** seus PRs abertos nos últimos 7 dias, com CI, revisão e conflito (problemas primeiro), e os mesclados
-  hoje. Clique para abrir no GitHub. Atualiza a cada 5 min ou no ↻. PR com CI falhando ganha o botão
-  **⚒ Corrigir com o Claude**: abre uma sessão nova no app Claude, na pasta do repositório, já com o pedido de
+  hoje. Clique para abrir no GitHub. Atualiza a cada 5 min ou no ↻.
+  Cada PR aberto tem o botão **✦ AI Review**: abre uma sessão nova no app Claude, na pasta do repositório, que
+  revisa o PR como o tech lead do projeto. Ela lê o PR e a discussão, aprende o padrão (CLAUDE.md, README,
+  CONTRIBUTING, docs, lint e o código vizinho) e responde com resumo e veredito, pontos por gravidade com
+  `arquivo:linha`, e perguntas para o autor onde houver inconsistência, ambiguidade ou ação pouco clara, prontas
+  para colar como comentário. Só revisa: não muda código nem publica nada sem você pedir.
+  PR com CI falhando ganha também **⚒ Corrigir CI**: abre uma sessão nova no app Claude, na pasta do repositório, já com o pedido de
   investigar a falha (`gh pr checks`, `gh run view --log-failed`) e corrigir; você só envia. A pasta vem dos
   projetos onde você usou o Claude Code; se não achar, a ilha pergunta uma vez e lembra.
 - **Conquistas:** nível e XP, seus PRs abertos e mesclados na semana, no mês e no ano (pelo GitHub CLI, `gh`, já
