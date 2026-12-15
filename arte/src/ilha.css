@@ -3,7 +3,7 @@ html, body { background: transparent !important; }
 #ilha { position: absolute; inset: 0; background: #000; border-radius: 0 0 var(--raio, 22px) var(--raio, 22px); overflow: hidden;
   box-shadow: inset 0 -1px 0 #ffffff14; transition: border-radius .25s; }
 #ilha.compacta { --raio: 12px; }
-#cena { position: absolute; inset: 26px 0 0 0; opacity: 1; transition: opacity .2s .08s; }
+#cena { position: absolute; inset: calc(26px + var(--topo, 0px)) 0 0 0; opacity: 1; transition: opacity .2s .08s; }
 #ilha.compacta #cena { opacity: 0; transition: opacity .1s; pointer-events: none; }
 #scene { object-position: 50% 64%; }
 #hud { font-size: 13px; bottom: 7%; padding: .25em .8em; max-width: 92%; }
@@ -27,7 +27,7 @@ html, body { background: transparent !important; }
 
 /* ---------- abas da ilha expandida ---------- */
 #ilha { font: 500 12px/1.3 -apple-system, "SF Pro Text", sans-serif; color: #e4e4e7; }
-#abas { position: absolute; top: 0; left: 0; right: 0; height: 26px; display: flex; justify-content: center; align-items: center; gap: 4px;
+#abas { position: absolute; top: var(--topo, 0px); left: 0; right: 0; height: 26px; display: flex; justify-content: center; align-items: center; gap: 4px;
   z-index: 3; opacity: 1; transition: opacity .2s .1s; }
 #ilha.compacta #abas { opacity: 0; pointer-events: none; transition: opacity .1s; }
 #abas button { all: unset; cursor: pointer; padding: 3px 10px; border-radius: 9px; color: #a1a1aa; font-weight: 600; font-size: 11px; }
@@ -36,7 +36,7 @@ html, body { background: transparent !important; }
 #abas #fechar { position: absolute; right: 10px; font-size: 15px; display: none; }
 [hidden] { display: none !important; }
 #ilha.fixada #abas #fechar { display: block; }
-.pg { position: absolute; top: 26px; left: 0; right: 0; bottom: 0; }
+.pg { position: absolute; top: calc(26px + var(--topo, 0px)); left: 0; right: 0; bottom: 0; }
 #cena #wrap { border-radius: 0 0 22px 22px; overflow: hidden; }
 #ilha.compacta #cena { top: 0; }
 .sub { color: #a1a1aa; font-size: 11px; }

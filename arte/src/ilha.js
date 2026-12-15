@@ -1,5 +1,5 @@
 // App da ilha do Mac. O lado nativo (Swift) chama:
-//   ilha.expandir(sim), ilha.layout({notch}), ilha.tema(nome), ilha.fixada(sim)
+//   ilha.expandir(sim), ilha.layout({notch, topo}), ilha.tema(nome), ilha.fixada(sim)
 //   ilha.perguntas(lista), ilha.uso({plano, tokens}), ilha.prs({...}), ilha.progresso({orcs, sessoes})
 // e recebe mensagens por webkit.messageHandlers.ilha: fixar, responder, abrir, progresso.
 (function () {
@@ -461,7 +461,8 @@
     },
     fixada(sim) { fixada = !!sim; $('ilha').classList.toggle('fixada', fixada); },
     tema(nome) { return window.sentinela.tema(nome).then(() => { $('miniIcone').src = window.sentinela.icone(); }); },
-    layout(o) { document.documentElement.style.setProperty('--notch', ((o && o.notch) || 0) + 'px'); },
+    // notch: largura do notch (pílula fechada); topo: altura da faixa do notch, que a ilha aberta deixa vazia
+    layout(o) { const r = document.documentElement.style; r.setProperty('--notch', ((o && o.notch) || 0) + 'px'); r.setProperty('--topo', ((o && o.topo) || 0) + 'px'); },
     perguntas(lista) {
       const ant = JSON.stringify(perguntas.map((p) => p.ficha));
       const ok = (p) => p && p.ficha && (p.tipo === 'permissao' || p.tipo === 'plano' || (Array.isArray(p.questions) && p.questions.length));

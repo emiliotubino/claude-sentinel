@@ -162,6 +162,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private func medidasDaTela() -> (notch: CGFloat, altura: CGFloat) {
         let t = tela
         let barra = max(t.frame.maxY - t.visibleFrame.maxY, 24)
+        if let n = Ilha.argumento("--notch").flatMap(Double.init) { return (CGFloat(n), 32) }   // testes: simula um notch
         if #available(macOS 12.0, *), t.safeAreaInsets.top > 0,
            let esq = t.auxiliaryTopLeftArea, let dir = t.auxiliaryTopRightArea {
             return (max(0, dir.minX - esq.maxX), t.safeAreaInsets.top)
@@ -174,8 +175,10 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         let (notch, altura) = medidasDaTela()
         let tamanho: NSSize
         if expandida {
+            // com notch (câmera na tela), o conteúdo começa abaixo dele: a ilha cresce essa altura
+            let faixa = notch > 0 ? altura : 0
             tamanho = NSSize(width: max(grande ? Medidas.grandeLargura : Medidas.expandidaLargura, notch + 2 * Medidas.ladoDoNotch),
-                             height: grande ? Medidas.grandeAltura : Medidas.expandidaAltura)
+                             height: (grande ? Medidas.grandeAltura : Medidas.expandidaAltura) + faixa)
         } else {
             tamanho = NSSize(width: notch > 0 ? notch + 2 * Medidas.ladoDoNotch : Medidas.compactaLargura,
                              height: altura)
@@ -191,7 +194,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         } else {
             painel.setFrame(quadro, display: true)
         }
-        js("window.ilha && ilha.layout({notch: \(Int(expandida ? 0 : notch))})")
+        js("window.ilha && ilha.layout({notch: \(Int(expandida ? 0 : notch)), topo: \(Int(expandida && notch > 0 ? altura : 0))})")
     }
 
     // MARK: Hover
