@@ -133,8 +133,12 @@ Os hooks do plugin (`hooks/hooks.json` e `scripts/avisar.py`) gravam um arquivo 
 `~/.claude-sentinel/sessoes/`, e o app lê essa pasta a cada 2 segundos. Nada sai do computador.
 
 O arquivo tem só o id da sessão, o nome da pasta, o estado (trabalhando, esperando, parado) e o motivo da espera
-(o nome da ferramenta). Nunca o texto das mensagens, comandos ou arquivos. Para desligar, defina
-`CLAUDE_SENTINEL_OFF=1`.
+(o nome da ferramenta), mais os ids dos subagentes ativos. Nunca o texto das mensagens, comandos ou arquivos.
+Para desligar, defina `CLAUDE_SENTINEL_OFF=1`.
+
+Subagentes contam como batalha: enquanto algum trabalha (inclusive em segundo plano, depois que o turno principal
+acabou), a sessão segue trabalhando; ela só fica parada quando o último termina. Um subagente sem sinal por 20 min
+é dado como encerrado.
 
 ## Pastas
 

@@ -15,6 +15,7 @@ Recebe o evento do hook em JSON pela entrada padrão e grava o estado em
 - Nunca atrapalha o Claude: qualquer erro é ignorado em silêncio.
 - CLAUDE_SENTINEL_OFF=1 desliga.
 """
+import fcntl
 import json
 import os
 import secrets
@@ -28,6 +29,7 @@ PASTA_RESPOSTAS = os.path.join(BASE, 'respostas')
 ESPERA = float(os.environ.get('CLAUDE_SENTINEL_ESPERA', '20'))  # segundos esperando a resposta da ilha
 ILHA_VIVA = os.path.join(BASE, 'ilha-viva')  # o app toca este arquivo a cada 2 s enquanto está aberto
 SEM_ILHA = {'AskUserQuestion', 'ExitPlanMode'}  # pedidos que não são permissões comuns
+SUBAGENTE_VALIDADE = 20 * 60  # subagente sem sinal por 20 min conta como encerrado (SubagentStop perdido)
 
 
 def ilha_aberta():
@@ -176,28 +178,121 @@ def estado_do_evento(ev):
     return None
 
 
+def ler(caminho):
+    try:
+        v = json.load(open(caminho))
+        return v if isinstance(v, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def subagentes_vivos(sessao):
+    agora = time.time()
+    subs = sessao.get('subagentes') if isinstance(sessao.get('subagentes'), dict) else {}
+    return {k: v for k, v in subs.items() if isinstance(v, (int, float)) and agora - v < SUBAGENTE_VALIDADE}
+
+
+def travar(arquivo):
+    """Trava o arquivo da sessão (subagentes e a sessão principal gravam nele ao mesmo tempo).
+    Solta ao fechar o arquivo devolvido."""
+    os.makedirs(PASTA_SESSOES, exist_ok=True)
+    trava = open(arquivo + '.trava', 'w')
+    fcntl.flock(trava, fcntl.LOCK_EX)
+    return trava
+
+
+def evento_de_subagente(ev, sid_limpo, arquivo):
+    """Subagentes (Agent/Task), inclusive os de segundo plano: enquanto algum trabalha, a sessão batalha,
+    mesmo que o turno principal já tenha terminado. Grava sob trava, porque vários rodam ao mesmo tempo."""
+    nome = ev.get('hook_event_name')
+    agente = str(ev.get('agent_id') or '')[:64]
+    if not agente:
+        return
+    with travar(arquivo):
+        sessao = ler(arquivo)
+        if sessao is None:
+            pasta = os.path.basename(os.path.normpath(str(ev.get('cwd') or ''))) or 'Claude'
+            sessao = {'id': 'claude:' + sid_limpo, 'name': pasta, 'status': 'idle', 'waitingFor': None,
+                      'entrada': os.environ.get('CLAUDE_CODE_ENTRYPOINT') or None,
+                      'sessaoApp': os.environ.get('CLAUDE_CODE_HOST_SESSION_ID') or None,
+                      'terminal': os.environ.get('TERM_PROGRAM') or None}
+        subs = subagentes_vivos(sessao)
+        antes = (sessao.get('status'), sorted(subs))
+        renovar = agente in subs and time.time() - subs[agente] > 60
+        if nome == 'SubagentStop':
+            subs.pop(agente, None)
+        else:
+            subs[agente] = time.time()
+        sessao['subagentes'] = subs
+        if sessao.get('status') == 'waiting' and sessao.get('pedidoDe') == agente \
+                and nome in ('PostToolUse', 'PostToolUseFailure', 'SubagentStop'):
+            # a permissão que este subagente pediu foi resolvida no Claude
+            sessao['status'], sessao['waitingFor'], sessao['pedidoDe'] = 'busy', None, None
+            apagar(os.path.join(PASTA_PERGUNTAS, sid_limpo + '.json'))
+        if subs and sessao.get('status') == 'idle':
+            sessao['status'], sessao['waitingFor'] = 'busy', None
+        elif not subs and sessao.get('status') == 'busy' and sessao.get('principalParado'):
+            sessao['status'], sessao['waitingFor'] = 'idle', None
+        if (sessao.get('status'), sorted(subs)) == antes and not renovar:
+            return
+        sessao['at'] = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())
+        gravar(arquivo, sessao)
+
+
 def main():
     if os.environ.get('CLAUDE_SENTINEL_OFF') == '1':
         return
     ev = json.load(sys.stdin)
     sid = str(ev.get('session_id') or '')
-    if not sid or ev.get('agent_id'):  # subagentes não mudam o estado da sessão
+    if not sid:
+        return
+    sid_limpo = ''.join(c for c in sid if c.isalnum() or c in '-_')[:48]
+    arquivo = os.path.join(PASTA_SESSOES, sid_limpo + '.json')
+    nome_ev = ev.get('hook_event_name')
+    # eventos de subagente só contam quem está trabalhando; pedidos de permissão deles seguem o caminho normal
+    if nome_ev in ('SubagentStart', 'SubagentStop') or (ev.get('agent_id') and nome_ev != 'PermissionRequest'):
+        evento_de_subagente(ev, sid_limpo, arquivo)
         return
     novo = estado_do_evento(ev)
     if not novo:
         return
     status, motivo = novo
-    sid_limpo = ''.join(c for c in sid if c.isalnum() or c in '-_')[:48]
-    arquivo = os.path.join(PASTA_SESSOES, sid_limpo + '.json')
+    with travar(arquivo):
+        valor = registrar(ev, sid_limpo, arquivo, status, motivo)
+    if not valor:
+        return
+    pasta, tool = valor['name'], ev.get('tool_name')
+    if nome_ev == 'PreToolUse' and tool == 'ExitPlanMode':
+        mostrar_plano(ev, sid_limpo, pasta)
+    elif valor['status'] == 'waiting' and nome_ev in ('PreToolUse', 'PermissionRequest') \
+            and (tool == 'AskUserQuestion' or (nome_ev == 'PermissionRequest' and tool not in SEM_ILHA)) \
+            and ESPERA > 0 and ilha_aberta():
+        saida = (pedir_resposta if tool == 'AskUserQuestion' else pedir_permissao)(ev, sid_limpo, pasta)
+        if saida:
+            with travar(arquivo):
+                atual = ler(arquivo) or valor
+                atual['status'], atual['waitingFor'] = 'busy', None
+                gravar(arquivo, atual)
+            print(json.dumps(saida, ensure_ascii=False))
+
+
+def registrar(ev, sid_limpo, arquivo, status, motivo):
+    """Grava o estado da sessão principal (sob trava). Devolve o que gravou, ou None."""
+    nome_ev = ev.get('hook_event_name')
+    anterior = ler(arquivo) or {}
+    subs = subagentes_vivos(anterior)
+    parado = nome_ev in ('Stop', 'StopFailure')
+    if parado and subs:  # o turno acabou, mas subagentes em segundo plano seguem batalhando
+        status = 'busy'
 
     pedido = os.path.join(PASTA_PERGUNTAS, sid_limpo + '.json')
     if status == 'fim':
-        apagar(arquivo, pedido)
-        return
+        apagar(arquivo, pedido, arquivo + '.trava')
+        return None
     if status != 'waiting':  # o plano mostrado na ilha some quando a sessão volta a andar
         apagar(pedido)
     pasta = os.path.basename(os.path.normpath(str(ev.get('cwd') or ''))) or 'Claude'
-    nome_ev, tool = ev.get('hook_event_name'), ev.get('tool_name')
+    tool = ev.get('tool_name')
     pergunta = nome_ev == 'PreToolUse' and tool == 'AskUserQuestion'
     permissao = nome_ev == 'PermissionRequest' and tool not in SEM_ILHA
     plano = nome_ev == 'PreToolUse' and tool == 'ExitPlanMode'
@@ -205,11 +300,11 @@ def main():
     # PostToolUse dispara a cada ferramenta: só regrava quando o estado muda (ou a cada 30 min, para a ilha
     # saber que a sessão continua viva)
     try:
-        anterior = json.load(open(arquivo))
-        if (anterior.get('status'), anterior.get('waitingFor')) == (status, motivo) \
+        if (anterior.get('status'), anterior.get('waitingFor'), bool(anterior.get('principalParado'))) \
+                == (status, motivo, parado) \
                 and time.time() - os.path.getmtime(arquivo) < 1800 and not (pergunta or permissao or plano):
-            return
-    except (OSError, ValueError):
+            return None
+    except OSError:
         pass
 
     valor = {
@@ -222,16 +317,12 @@ def main():
         'entrada': os.environ.get('CLAUDE_CODE_ENTRYPOINT') or None,
         'sessaoApp': os.environ.get('CLAUDE_CODE_HOST_SESSION_ID') or None,
         'terminal': os.environ.get('TERM_PROGRAM') or None,
+        'subagentes': subs,
+        'principalParado': parado,
+        'pedidoDe': str(ev.get('agent_id') or '')[:64] or None if status == 'waiting' else None,
     }
     gravar(arquivo, valor)
-    if plano:
-        mostrar_plano(ev, sid_limpo, pasta)
-    elif (pergunta or permissao) and ESPERA > 0 and ilha_aberta():
-        saida = (pedir_resposta if pergunta else pedir_permissao)(ev, sid_limpo, pasta)
-        if saida:
-            valor['status'], valor['waitingFor'] = 'busy', None
-            gravar(arquivo, valor)
-            print(json.dumps(saida, ensure_ascii=False))
+    return valor
 
 
 if __name__ == '__main__':
