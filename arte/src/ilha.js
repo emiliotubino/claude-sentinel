@@ -331,6 +331,7 @@
     const feitas = cacadas.filter((c) => c.feita === hoje).length, abertas = cacadas.filter((c) => !c.feita).length;
     $('plCacadas').textContent = `${feitas}/${feitas + abertas}`;
     $('plPRs').textContent = listaPRs.itens ? listaPRs.itens.filter((p) => p.estado === 'OPEN').length : '–';
+    $('miniCacadas').hidden = !abertas; $('miniCacadas').querySelector('b').textContent = abertas;
     $('plOrcs').textContent = (((progresso.orcsDia || {})[hoje] || 0) + pendente.orcs).toLocaleString('pt-BR');
   }
   document.querySelectorAll('#placar button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); irPara(b.dataset.ir); }));

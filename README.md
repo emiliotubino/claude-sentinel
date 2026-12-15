@@ -25,6 +25,8 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 
 ## Páginas da ilha aberta
 
+A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
+
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
 No topo há cinco abas (também trocam com rolagem lateral do trackpad):
 

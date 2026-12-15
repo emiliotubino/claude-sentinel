@@ -8,10 +8,13 @@ html, body { background: transparent !important; }
 #scene { object-position: 50% 64%; }
 #hud { font-size: 13px; bottom: 7%; padding: .25em .8em; max-width: 92%; }
 #mute { font-size: 15px; top: 8px; left: 12px; }
-#mini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(8px + var(--notch, 0px));
+#mini { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr calc(8px + var(--notch, 0px)) 1fr; align-items: center;
   padding: 0 12px; font: 700 13px/1 -apple-system, "SF Pro Text", sans-serif; color: #f4f4f5; opacity: 0; pointer-events: none; transition: opacity .15s; }
 #ilha.compacta #mini { opacity: 1; pointer-events: auto; transition: opacity .2s .1s; }
-#mini img { height: 78%; image-rendering: pixelated; }
+#mini img { height: 22px; image-rendering: pixelated; }
+#mini .esq { grid-column: 1; justify-self: end; display: flex; align-items: center; gap: 5px; height: 100%; }
+#mini .dir { grid-column: 3; justify-self: start; }
+#miniCacadas { display: flex; align-items: center; gap: 2px; font-size: 11px; } #miniCacadas b { font-weight: 800; font-variant-numeric: tabular-nums; }
 #mini .dir { display: flex; align-items: center; gap: 6px; }
 #ponto { width: 8px; height: 8px; border-radius: 50%; background: #71717a; }
 #mini.busy #ponto { background: #ef4444; animation: pulsa 1s ease-in-out infinite; }

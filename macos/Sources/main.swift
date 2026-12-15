@@ -18,8 +18,8 @@ import WebKit
 // MARK: - Tamanhos
 
 struct Medidas {
-    static let compactaLargura: CGFloat = 132      // sem notch
-    static let ladoDoNotch: CGFloat = 64           // com notch: quanto a pílula passa de cada lado
+    static let compactaLargura: CGFloat = 156      // sem notch
+    static let ladoDoNotch: CGFloat = 78           // com notch: quanto a pílula passa de cada lado
     static let expandidaLargura: CGFloat = 620
     static let expandidaAltura: CGFloat = 250
     static let atrasoParaRecolher: TimeInterval = 0.35
