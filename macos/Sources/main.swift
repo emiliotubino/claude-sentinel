@@ -15,6 +15,7 @@
 import AppKit
 import ApplicationServices
 import Carbon.HIToolbox
+import EventKit
 import ServiceManagement
 import WebKit
 
@@ -329,6 +330,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             if g != grande { grande = g; if expandida { posicionar(animado: true) } }
         case "escriba": escriba(corpo)
         case "grimorio": grimorio(corpo)
+        case "agenda": agenda(corpo)
         case "corrigirCI": sessaoDoPR(corpo, revisar: false)
         case "revisarPR": sessaoDoPR(corpo, revisar: true)
         case "sobre": sobre(corpo["acao"] as? String ?? "")
@@ -350,6 +352,10 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         enviarProgresso()
         entregarEscriba()
         entregarGrimorio()
+        atualizarAgenda()
+        NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: calendario, queue: .main) { [weak self] _ in
+            self?.atualizarAgenda()
+        }
         if let pasta = Ilha.argumento("--teste") { autoTeste(pasta: pasta) }
         if CommandLine.arguments.contains("--atalho") {   // testes: como se apertasse ⌃⌥T
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.escribaPeloAtalho() }
@@ -560,7 +566,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         entregarJS("ilha.aviso", ["texto": texto.map { $0 as Any } ?? NSNull()])
         if antes != mostrandoAviso && !expandida { posicionar(animado: true) }
         if let _ = texto, segundos > 0 {
-            let w = DispatchWorkItem { [weak self] in self?.mostrarAviso(nil, segundos: 0) }
+            let w = DispatchWorkItem { [weak self] in self?.mostrarAviso(self?.avisoReuniao, segundos: 0) }
             aviso = w
             DispatchQueue.main.asyncAfter(deadline: .now() + segundos, execute: w)
         }
@@ -728,6 +734,96 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         guard let url = URL(string: "claude://code/new?q=\(cod(String(texto.prefix(10000))))&folder=\(cod(pasta))") else { return }
         fixar(false)
         NSWorkspace.shared.open(url)
+    }
+
+    // MARK: Agenda: reuniões de hoje do app Calendário do Mac (EventKit); aviso na pílula antes de cada uma
+
+    private let calendario = EKEventStore()
+    private var ultimaAgenda = Date.distantPast
+    private var avisoReuniao: String?   // o aviso de reunião mostrado agora na pílula
+    static let antecedenciaReuniao: TimeInterval = 5 * 60
+
+    private var acessoAgenda: String {
+        switch EKEventStore.authorizationStatus(for: .event) {
+        case .notDetermined: return "pedir"
+        case .denied, .restricted: return "negado"
+        case .writeOnly: return "negado"
+        default: return "ok"   // .authorized / .fullAccess
+        }
+    }
+
+    private func agenda(_ corpo: [String: Any]) {
+        switch corpo["acao"] as? String {
+        case "abrir": atualizarAgenda()
+        case "permitir":
+            let fim: (Bool, Error?) -> Void = { [weak self] _, _ in DispatchQueue.main.async { self?.atualizarAgenda() } }
+            fixar(false)
+            NSApp.activate(ignoringOtherApps: true)
+            if #available(macOS 14.0, *) { calendario.requestFullAccessToEvents(completion: fim) }
+            else { calendario.requestAccess(to: .event, completion: fim) }
+        case "ajustes":
+            fixar(false)
+            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") { NSWorkspace.shared.open(u) }
+        case "entrar":   // link da chamada (Meet, Zoom, Teams…)
+            if let u = corpo["url"] as? String, u.hasPrefix("https://"), let url = URL(string: u) { fixar(false); NSWorkspace.shared.open(url) }
+        case "calendario":   // abre o evento no app Calendário
+            fixar(false)
+            if let u = URL(string: "ical://") { NSWorkspace.shared.open(u) }
+        default: break
+        }
+    }
+
+    /// Link da chamada no evento: no campo URL, no local ou nas notas.
+    static func linkDaChamada(_ e: EKEvent) -> String? {
+        let padrao = #"https://(?:[a-z0-9-]+\.)*(?:meet\.google\.com|zoom\.us|teams\.microsoft\.com|teams\.live\.com|webex\.com|whereby\.com|meet\.jit\.si|around\.co|slack\.com/huddle)[^\s<>"')\]]*"#
+        for texto in [e.url?.absoluteString, e.location, e.notes].compactMap({ $0 }) {
+            if let r = texto.range(of: padrao, options: [.regularExpression, .caseInsensitive]) { return String(texto[r]) }
+        }
+        return nil
+    }
+
+    private func atualizarAgenda() {
+        ultimaAgenda = Date()
+        let acesso = acessoAgenda
+        guard acesso == "ok" else { entregarJS("ilha.agenda", ["acesso": acesso]); mostrarAvisoReuniao(nil); return }
+        let cal = Calendar.current, agora = Date()
+        let inicio = cal.startOfDay(for: agora), fim = cal.date(byAdding: .day, value: 1, to: inicio)!
+        let eventos = calendario.events(matching: calendario.predicateForEvents(withStart: inicio, end: fim, calendars: nil))
+            .filter { e in   // sem os que você recusou e sem os cancelados
+                e.status != .canceled && !(e.attendees ?? []).contains { $0.isCurrentUser && $0.participantStatus == .declined }
+            }
+            .sorted { $0.startDate < $1.startDate }
+        func hex(_ c: CGColor?) -> String {
+            guard let c, let n = NSColor(cgColor: c)?.usingColorSpace(.sRGB) else { return "#a1a1aa" }
+            return String(format: "#%02x%02x%02x", Int(n.redComponent * 255), Int(n.greenComponent * 255), Int(n.blueComponent * 255))
+        }
+        let lista: [[String: Any]] = eventos.map { e in
+            var d: [String: Any] = ["titulo": e.title ?? "(sem título)", "inicio": e.startDate.timeIntervalSince1970,
+                                    "fim": e.endDate.timeIntervalSince1970, "diaTodo": e.isAllDay,
+                                    "cor": hex(e.calendar?.cgColor), "calendario": e.calendar?.title ?? ""]
+            if let l = e.location, !l.isEmpty { d["local"] = String(l.prefix(120)) }
+            if let link = Ilha.linkDaChamada(e) { d["link"] = link }
+            return d
+        }
+        entregarJS("ilha.agenda", ["acesso": "ok", "eventos": lista, "em": agora.timeIntervalSince1970])
+        // aviso na pílula: a próxima reunião que começa em até 5 min (ou começou há menos de 1 min)
+        let proxima = eventos.first { e in
+            !e.isAllDay && e.startDate.timeIntervalSince(agora) <= Ilha.antecedenciaReuniao && e.startDate.timeIntervalSince(agora) > -60
+        }
+        if let e = proxima {
+            let min = Int((e.startDate.timeIntervalSince(agora) / 60).rounded(.up))
+            mostrarAvisoReuniao("📅 \(e.title ?? "Reunião") " + (min <= 0 ? "começou" : "em \(min) min"))
+        } else {
+            mostrarAvisoReuniao(nil)
+        }
+    }
+
+    private func mostrarAvisoReuniao(_ texto: String?) {
+        guard texto != avisoReuniao else { return }
+        let tinha = avisoReuniao != nil
+        avisoReuniao = texto
+        if aviso != nil || escrevendo { return }   // o Escriba está avisando; ao terminar, a pílula volta à reunião
+        if texto != nil || tinha { mostrarAviso(texto, segundos: 0) }
     }
 
     // MARK: PRs com o Claude: corrigir o CI e AI Review (revisão de tech lead)
@@ -987,7 +1083,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + (pg == "sobre" ? 4 : 1)) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                        aba(["huntings", "prs", "conquistas", "uso", "escriba", "grimorio", "sobre"])
+                        aba(["agenda", "huntings", "prs", "conquistas", "uso", "escriba", "grimorio", "sobre"])
                     }
                 }
             }
@@ -1021,6 +1117,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             }
         }
         buscarListaPRs()
+        if Date().timeIntervalSince(ultimaAgenda) > 30 { atualizarAgenda() }
         if Date().timeIntervalSince(ultimaBuscaPRs) > 900 {
             ultimaBuscaPRs = Date()
             filaPRs.async { [weak self] in

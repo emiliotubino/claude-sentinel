@@ -182,6 +182,21 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 #eModos .sub { margin-left: auto; font-size: 10.5px; }
 .eitem .modo { flex: none; color: #a78bfa; font-weight: 700; }
 
+/* ---------- agenda (Calendário do Mac) ---------- */
+#agenda { display: flex; flex-direction: column; gap: 5px; padding: 6px 18px 10px; box-sizing: border-box; }
+.acab { display: flex; align-items: baseline; gap: 10px; } #aDia { color: #fafafa; font-weight: 700; font-size: 12.5px; }
+#aDiaTodo { display: flex; gap: 4px; flex-wrap: wrap; } #aDiaTodo:empty { display: none; }
+#aDiaTodo span { font-size: 10.5px; padding: 1px 7px; border-radius: 5px; background: #27272a; color: #d4d4d8; border-left: 3px solid var(--c); }
+#aLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.ev { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 7px; border-left: 3px solid var(--c); background: #0f0f12; }
+.ev .hora { flex: none; width: 82px; color: #a1a1aa; font-variant-numeric: tabular-nums; font-size: 11px; }
+.ev .tit { flex: 1; min-width: 0; color: #fafafa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .cal { flex: none; color: #71717a; font-size: 10.5px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ev.passou { opacity: .45; } .ev.agora { background: #172554; } .ev.logo { background: #3b2508; }
+.ev .entrar { all: unset; cursor: pointer; flex: none; font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #15803d; color: #fff; }
+.ev .entrar:hover { background: #16a34a; }
+.avazio { margin: auto; text-align: center; display: flex; flex-direction: column; gap: 8px; align-items: center; color: #a1a1aa; }
+
 /* ---------- grimório (pedidos favoritos) ---------- */
 #grimorio { display: flex; flex-direction: column; gap: 6px; padding: 8px 18px 12px; box-sizing: border-box; }
 .gcab { display: flex; gap: 8px; align-items: center; }

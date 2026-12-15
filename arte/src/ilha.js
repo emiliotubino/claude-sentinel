@@ -22,6 +22,7 @@
     if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
     if (pg === 'escriba') desenharEscriba();
     if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
+    if (pg === 'agenda') { desenharAgenda(); enviar({ tipo: 'agenda', acao: 'abrir' }); }
     if (pg === 'grimorio') { desenharGrimorio(); enviar({ tipo: 'grimorio', acao: 'abrir' }); }
     enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' });
   }
@@ -33,7 +34,7 @@
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'huntings', 'prs', 'conquistas', 'uso', 'escriba', 'grimorio'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'agenda', 'huntings', 'prs', 'conquistas', 'uso', 'escriba', 'grimorio'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -388,6 +389,8 @@
     $('plPRs').textContent = listaPRs.itens ? listaPRs.itens.filter((p) => p.estado === 'OPEN').length : '–';
     $('miniCacadas').hidden = !abertas; $('miniCacadas').querySelector('b').textContent = abertas;
     $('plOrcs').textContent = (((progresso.orcsDia || {})[hoje] || 0) + pendente.orcs).toLocaleString('pt-BR');
+    const r = proximaReuniao(); $('plAgendaBtn').hidden = !r;
+    if (r) { $('plAgenda').textContent = r.inicio <= Date.now() / 1000 ? 'agora' : hhmm(r.inicio); $('plAgendaBtn').title = 'Próxima reunião: ' + r.titulo; }
   }
   document.querySelectorAll('#placar button').forEach((b) => b.addEventListener('click', (e) => { e.stopPropagation(); irPara(b.dataset.ir); }));
 
@@ -450,6 +453,51 @@
       ${bloco('✒', i.texto, '', 'Resposta')}
       ${i.notas ? `<div class="nota">💡 ${esc(i.notas)}</div>` : ''}</div>`).join('')
       : '<div class="sub">Escreva um texto acima. A melhoria em português e a tradução para inglês aparecem aqui.</div>';
+  }
+
+  // ---------- agenda: reuniões de hoje do Calendário do Mac ----------
+  let agenda = {};
+  const hhmm = (t) => new Date(t * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  function proximaReuniao() {
+    const agora = Date.now() / 1000;
+    return (agenda.eventos || []).find((e) => !e.diaTodo && e.fim > agora);
+  }
+  function desenharAgenda() {
+    const lista = $('aLista'), agora = Date.now() / 1000;
+    $('aDia').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, (c) => c.toUpperCase());
+    $('aDiaTodo').textContent = ''; lista.textContent = '';
+    if (agenda.acesso !== 'ok') {
+      $('aResumo').textContent = '';
+      const v = el('div', 'avazio');
+      if (agenda.acesso === 'negado') {
+        v.append(el('div', '', 'A ilha não tem acesso ao Calendário. Permita o Claude Sentinel em Ajustes do Sistema › Privacidade e Segurança › Calendários.'));
+        const b = el('button', 'acao', 'Abrir os Ajustes'); b.addEventListener('click', () => enviar({ tipo: 'agenda', acao: 'ajustes' })); v.append(b);
+      } else {
+        v.append(el('div', '', 'Mostre aqui as reuniões de hoje do app Calendário do Mac (inclui as contas Google e Outlook adicionadas a ele). Nada sai do seu Mac.'));
+        const b = el('button', 'acao permitir', 'Permitir acesso ao Calendário'); b.addEventListener('click', () => enviar({ tipo: 'agenda', acao: 'permitir' })); v.append(b);
+      }
+      lista.append(v); return;
+    }
+    const eventos = agenda.eventos || [], comHora = eventos.filter((e) => !e.diaTodo);
+    for (const e of eventos.filter((x) => x.diaTodo)) { const s = el('span', '', e.titulo); s.style.setProperty('--c', e.cor); s.title = e.calendario; $('aDiaTodo').append(s); }
+    const faltam = comHora.filter((e) => e.fim > agora).length;
+    $('aResumo').textContent = comHora.length ? `${comHora.length} reuniões · ${faltam ? faltam + ' pela frente' : 'todas já passaram'}` : '';
+    if (!comHora.length) lista.append(el('div', 'avazio', 'Nenhuma reunião hoje. 🛡️ Dia livre para caçar.'));
+    for (const e of comHora) {
+      const li = el('div', 'ev'); li.style.setProperty('--c', e.cor);
+      const comeca = e.inicio - agora;
+      if (e.fim <= agora) li.classList.add('passou'); else if (comeca <= 0) li.classList.add('agora'); else if (comeca <= 600) li.classList.add('logo');
+      li.append(el('span', 'hora', `${hhmm(e.inicio)}–${hhmm(e.fim)}`), el('span', 'tit', e.titulo));
+      if (comeca <= 0 && e.fim > agora) li.append(el('span', 'selo verde', 'agora'));
+      else if (comeca > 0 && comeca <= 3600) li.append(el('span', 'selo ' + (comeca <= 600 ? 'vermelho' : 'cinza'), `em ${Math.ceil(comeca / 60)} min`));
+      li.append(el('span', 'cal', e.calendario));
+      if (e.link && e.fim > agora) {
+        const b = el('button', 'entrar', 'Entrar ↗'); b.title = e.link;
+        b.addEventListener('click', (x) => { x.stopPropagation(); enviar({ tipo: 'agenda', acao: 'entrar', url: e.link }); }); li.append(b);
+      }
+      li.title = [e.titulo, e.local, e.calendario].filter(Boolean).join(' · ');
+      lista.append(li);
+    }
   }
 
   // ---------- grimório: pedidos favoritos que abrem uma sessão nova do Claude ----------
@@ -549,6 +597,7 @@
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
     sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
+    agenda(d) { agenda = d || {}; if (pagina === 'agenda') desenharAgenda(); placar(); },
     grimorio(d) { grimorio = d || { feiticos: [], projetos: [] }; if (pagina === 'grimorio') desenharGrimorio(); },
     // aviso curto na pílula fechada (Escriba pelo atalho ⌃⌥T); texto null tira o aviso
     aviso(d) { const t = d && d.texto; $('miniAviso').hidden = !t; $('miniAviso').textContent = t || ''; },
@@ -566,7 +615,7 @@
       cacadas = lista; if (pagina === 'huntings') desenharCacadas();
     },
   };
-  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); if (pagina === 'escriba' && escriba.escrevendo) estadoEscriba(); }, 1000);
+  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); if (pagina === 'escriba' && escriba.escrevendo) estadoEscriba(); if (pagina === 'agenda' && Date.now() % 30000 < 1000) desenharAgenda(); }, 1000);
   window.ilha.expandir(false);
   desenharConquistas(); desenharUso(); mini();
 })();

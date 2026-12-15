@@ -30,6 +30,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSUIElement</key><true/>
   <key>SentinelFonte</key><string>${FONTE}</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSCalendarsFullAccessUsageDescription</key><string>A aba Agenda mostra suas reuniões de hoje e avisa na ilha alguns minutos antes de cada uma. Nada sai do seu Mac.</string>
+  <key>NSCalendarsUsageDescription</key><string>A aba Agenda mostra suas reuniões de hoje e avisa na ilha alguns minutos antes de cada uma. Nada sai do seu Mac.</string>
 </dict>
 </plist>
 PLIST

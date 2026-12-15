@@ -28,7 +28,7 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há sete abas (também trocam com rolagem lateral do trackpad):
+No topo há oito abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
   derrotados hoje (clique para ir à aba de cada um). Com duas ou mais sessões ativas (trabalhando, com pedido ou
@@ -37,6 +37,13 @@ No topo há sete abas (também trocam com rolagem lateral do trackpad):
   **Ir até a sessão ↗** fica sempre no canto: vai para a sessão focada, senão a que espera você, a que trabalha ou
   a mais recente. No app Claude abre a própria sessão (pelo link `claude://code/continue`, que não é documentado e
   pode mudar); no terminal ou editor, traz o app para frente.
+- **Agenda:** as reuniões de hoje do app **Calendário do Mac** (inclui as contas Google, Outlook e iCloud
+  adicionadas a ele em Ajustes do Sistema › Contas de Internet), com a cor de cada calendário. Eventos de dia
+  inteiro ficam no topo; reuniões que você recusou ou canceladas não aparecem. A que está acontecendo fica azul, a
+  que começa em até 10 min fica laranja, e **Entrar ↗** abre o link da chamada (Meet, Zoom, Teams, Webex…, achado
+  no evento). Cinco minutos antes de cada reunião a pílula fechada avisa ("📅 Daily em 3 min"), e o placar da Cena
+  mostra a hora da próxima. Na primeira vez, clique em **Permitir acesso ao Calendário**: o macOS pergunta uma vez
+  (como o app é assinado só no seu Mac, pode perguntar de novo depois de atualizar). Nada sai do seu Mac.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):
   - **Pergunta:** as opções, ou uma resposta escrita no campo "Outra resposta…";
   - **Permissão:** o comando ou arquivo, com **Permitir** e **Negar…** (o motivo escrito volta ao Claude);
