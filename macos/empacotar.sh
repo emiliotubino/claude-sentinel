@@ -9,7 +9,9 @@ APP="build/Claude Sentinel.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Claude Sentinel"
-cp Recursos/ilha.html "$APP/Contents/Resources/ilha.html"
+# ilha-local.html (gerado só quando há temas locais, fora do Git) tem prioridade
+if [ -f Recursos/ilha-local.html ]; then cp Recursos/ilha-local.html "$APP/Contents/Resources/ilha.html"
+else cp Recursos/ilha.html "$APP/Contents/Resources/ilha.html"; fi
 VERSAO="$(python3 -c 'import json;print(json.load(open("../.claude-plugin/plugin.json"))["version"])')"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

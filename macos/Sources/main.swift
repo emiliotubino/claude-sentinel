@@ -62,6 +62,12 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     private var pronto = false
     private var timer: Timer?
 
+    private var temas: [(id: String, nome: String)] = []
+    private var temaEscolhido: String {
+        get { UserDefaults.standard.string(forKey: "tema") ?? "cavaleiro" }
+        set { UserDefaults.standard.set(newValue, forKey: "tema") }
+    }
+
     private var somLigado: Bool {
         get { UserDefaults.standard.object(forKey: "somLigado") as? Bool ?? true }
         set { UserDefaults.standard.set(newValue, forKey: "somLigado") }
@@ -187,6 +193,20 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
         menu.addItem(login)
 
+        if temas.count > 1 {
+            let item = NSMenuItem(title: "Tema", action: nil, keyEquivalent: "")
+            let sub = NSMenu()
+            for t in temas {
+                let op = NSMenuItem(title: t.nome, action: #selector(escolherTema(_:)), keyEquivalent: "")
+                op.target = self
+                op.representedObject = t.id
+                op.state = t.id == temaEscolhido ? .on : .off
+                sub.addItem(op)
+            }
+            item.submenu = sub
+            menu.addItem(item)
+        }
+
         menu.addItem(.separator())
         let sair = NSMenuItem(title: "Sair do Claude Sentinel", action: #selector(sairDoApp), keyEquivalent: "")
         sair.target = self
@@ -213,6 +233,17 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         }
     }
 
+    @objc private func escolherTema(_ item: NSMenuItem) {
+        guard let id = item.representedObject as? String else { return }
+        temaEscolhido = id
+        aplicarTema()
+    }
+
+    private func aplicarTema() {
+        let id = (Ilha.argumento("--tema") ?? temaEscolhido).filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        js("window.ilha && ilha.tema('\(id)')")
+    }
+
     @objc private func sairDoApp() { NSApp.terminate(nil) }
 
     // MARK: Ponte com a página
@@ -220,6 +251,11 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let corpo = message.body as? [String: Any], corpo["tipo"] as? String == "pronto" else { return }
         pronto = true
+        temas = (corpo["temas"] as? [[String: Any]] ?? []).compactMap { t in
+            guard let id = t["id"] as? String, let nome = t["nome"] as? String else { return nil }
+            return (id, nome)
+        }
+        aplicarTema()
         posicionar(animado: false)
         js("window.sentinela && sentinela.silenciar(\(!somLigado))")
         buscar()

@@ -8,14 +8,39 @@
   const IDLE_SECONDS = 12;           // tempo de cada ação de descanso
   // =======================================================
 
-  const META = __META__;             // posição de cada quadro (gerado por build.py)
+  const _META = __META__;            // posição de cada quadro (gerado por build.py): de um tema só ou { tema: ... }
+  const METAS = _META.fundo ? { cavaleiro: _META } : _META;
   const FONTE = '__FONTE__';         // 'work' no Custom HTML; 'push' no plugin do PhoneBox; 'ilha' no app da ilha do Mac
-  const asset = (name) => { const el = document.getElementById('a-' + name); return el ? el.src : ''; };
-  const W = 1894, H = 830, GROUND = 622;
-  // escala de cada folha no mundo e posição do cavaleiro em cada estado
-  const SCALE = { luta: 2.1, acena: 1.6, triunfo: 1.75, afia: 1.6, escudo: 1.55, orcAnda: 1.7, orcCai: 1.7 };
-  for (const k in SCALE) SCALE[k] *= (META.escala || 2) / 2;   // as folhas do plugin são menores
-  const KX = { fight: 640, wave: 900, finished: 900, afia: 860, escudo: 860 };
+  const W = 1894, H = 830;
+
+  // ---------- temas: escala de cada folha no mundo, posições, textos e efeitos do cenário ----------
+  const TEMAS = {
+    cavaleiro: {
+      nome: 'Cavaleiro', GROUND: 622, ataques: ['luta'], parada: 1060,
+      SCALE: { luta: 2.1, acena: 1.6, triunfo: 1.75, afia: 1.6, escudo: 1.55, orcAnda: 1.7, orcCai: 1.7 },
+      KX: { fight: 640, wave: 900, finished: 900, afia: 860, escudo: 860 },
+      textos: { luta: '⚔ Lutando contra orcs…', afia: 'Afiando a espada…', escudo: 'Polindo o escudo…', vitoria: 'Vitória!' },
+      faisca: [250, 470],   // onde saem as faíscas ao afiar (a partir do cavaleiro)
+      cenario(t) {          // tocha: brilho tremulando e brasas
+        glow(140, 292, 190 + Math.sin(t * 11) * 12, 'rgba(255,150,60,1)', .32 + Math.sin(t * 23) * .05);
+        if (Math.random() < .3) spawn(138 + Math.random() * 12, 270, (Math.random() - .5) * 20, -60 - Math.random() * 60, 1.2 + Math.random(), Math.random() < .5 ? '#ffb347' : '#ff7a1a', -10, 6);
+        if (Math.random() < .06) spawn(Math.random() * W, 560, (Math.random() - .5) * 10, -20 - Math.random() * 20, 3, '#ffd27a', 0, 3);
+      },
+    },
+    warhammer: {
+      nome: 'Warhammer', GROUND: 626, ataques: ['luta', 'tiro'], parada: 1080, paradaTiro: 1330,
+      SCALE: { luta: 2.05, tiro: 1.95, acena: 1.65, triunfo: 1.6, afia: 1.35, escudo: 1.55, orcAnda: 1.65, orcCai: 1.65 },
+      KX: { fight: 640, wave: 900, finished: 900, afia: 860, escudo: 900 },
+      textos: { luta: '⚔ Purgando os orks…', afia: 'Limpando o bolter…', escudo: 'Tirando o capacete…', vitoria: 'Pelo Imperador!' },
+      faisca: null, balao: { wave: 130, finished: 210 },
+      cenario(t) {          // velas tremulando e cinzas no ar
+        [[126, 398], [168, 398], [534, 342]].forEach(([x, y], i) => glow(x, y, 70 + Math.sin(t * 9 + i) * 8, 'rgba(255,190,90,1)', .3 + Math.sin(t * 17 + i * 2) * .06));
+        if (Math.random() < .08) spawn(Math.random() * W, H * .2 + Math.random() * H * .5, 15 + Math.random() * 25, 8 + Math.random() * 10, 4, Math.random() < .5 ? '#c9b8d9' : '#8a7a99', 0, 3);
+      },
+    },
+  };
+  let TEMA = 'cavaleiro', CFG = TEMAS.cavaleiro, META = METAS.cavaleiro, SCALE = {}, KX = {}, GROUND = 622;
+  const asset = (tema, name) => { const el = document.getElementById(tema === 'cavaleiro' ? 'a-' + name : `a-${tema}-${name}`); return el ? el.src : ''; };
 
   const $ = (id) => document.getElementById(id);
   const cv = $('scene'), ctx = cv.getContext('2d');
@@ -23,18 +48,35 @@
 
   // ---------- carrega sprites (JPEG + máscara de recorte) ----------
   const img = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
-  const SPR = {};
-  let BG = null, ready = false;
-  async function load() {
-    BG = await img(asset('fundo'));
-    for (const name of Object.keys(META)) {
+  const CACHE = {};
+  let SPR = {}, BG = null, ready = false;
+  async function carregar(tema) {
+    if (CACHE[tema]) return CACHE[tema];
+    const meta = METAS[tema], spr = {};
+    const bg = await img(asset(tema, 'fundo'));
+    for (const name of Object.keys(meta)) {
       if (name === 'fundo' || name === 'escala') continue;
-      const [c, m] = await Promise.all([img(asset(name)), img(asset(name + '-mask'))]);
-      const k = document.createElement('canvas'); k.width = META[name].w; k.height = META[name].h;
+      const [c, m] = await Promise.all([img(asset(tema, name)), img(asset(tema, name + '-mask'))]);
+      const k = document.createElement('canvas'); k.width = meta[name].w; k.height = meta[name].h;
       const g = k.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0);
-      SPR[name] = k;
+      spr[name] = k;
     }
-    ready = true;
+    return (CACHE[tema] = { bg, spr });
+  }
+  async function usarTema(tema) {
+    if (!METAS[tema] || !TEMAS[tema]) tema = 'cavaleiro';
+    const c = await carregar(tema);
+    TEMA = tema; CFG = TEMAS[tema]; META = METAS[tema]; BG = c.bg; SPR = c.spr;
+    GROUND = CFG.GROUND; KX = CFG.KX; SCALE = {};
+    for (const k in CFG.SCALE) SCALE[k] = CFG.SCALE[k] * (META.escala || 2) / 2;   // as folhas do plugin são menores
+    window.cavaleiroEscala = SCALE; window.cavaleiroPos = KX;
+    parts.length = 0; ready = true; refresh();
+    return tema;
+  }
+  // primeiro quadro do aceno, recortado, para o ícone da ilha compacta
+  function icone() {
+    const f = META.acena.frames[0], k = document.createElement('canvas'); k.width = f.w; k.height = f.h;
+    k.getContext('2d').drawImage(SPR.acena, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); return k.toDataURL('image/png');
   }
   function spr(name, i, x, y, alpha) {
     const f = META[name].frames[i], s = SCALE[name];
@@ -77,64 +119,69 @@
   // ---------- estados ----------
   let mode = 'idle', waitKind = 'permissao';
   let idleAct = 'afia', idleSince = 0, stateSince = 0, lastMode = 'idle';
-  let fightStart = 0, lastHit = -1, shakeUntil = 0, flashAt = -9;
+  let fightStart = 0, lastHit = -1, shakeUntil = 0, flashAt = -9, flashX = 1010, lastShot = -1;
 
   function drawScene(t, dt) {
     let sx = 0, sy = 0;
     if (t < shakeUntil) { sx = (Math.random() < .5 ? -1 : 1) * 6; sy = (Math.random() < .5 ? -1 : 1) * 3; }
     ctx.save(); ctx.translate(sx, sy);
     ctx.drawImage(BG, 0, 0, W, H);
-    // tocha: brilho tremulando e brasas
-    glow(140, 292, 190 + Math.sin(t * 11) * 12, 'rgba(255,150,60,1)', .32 + Math.sin(t * 23) * .05);
-    if (Math.random() < .3) spawn(138 + Math.random() * 12, 270, (Math.random() - .5) * 20, -60 - Math.random() * 60, 1.2 + Math.random(), Math.random() < .5 ? '#ffb347' : '#ff7a1a', -10, 6);
-    if (Math.random() < .06) spawn(Math.random() * W, 560, (Math.random() - .5) * 10, -20 - Math.random() * 20, 3, '#ffd27a', 0, 3);
+    CFG.cenario(t);
 
     const st = Math.max(0, t - stateSince);
     const fade = Math.min(1, st / .35);
     if (mode === 'busy') drawFight(t);
     else if (mode === 'waiting') {
       spr('acena', frameAt(st, 5, 4), KX.wave, GROUND, fade);
-      bubble(KX.wave + 130, 120, waitKind, t);
+      bubble(KX.wave + ((CFG.balao || {}).wave || 130), 120, waitKind, t);
     } else if (mode === 'finished') {
       spr('triunfo', frameAt(st, 6, 4), KX.finished, GROUND, fade);
       glow(KX.finished + 18, 230, 160, 'rgba(255,230,140,1)', .22 + Math.sin(t * 4) * .06);
       if (Math.random() < .25) spawn(KX.finished - 120 + Math.random() * 260, 180 + Math.random() * 300, 0, -30, 1, Math.random() < .5 ? '#fff4c2' : '#ffd34d', 0, 6);
-      bubble(KX.finished + 110, 120, 'terminou', t);
+      bubble(KX.finished + ((CFG.balao || {}).finished || 110), 120, 'terminou', t);
     } else {
       if (t - idleSince > IDLE_SECONDS) { idleSince = t; idleAct = idleAct === 'afia' ? 'escudo' : 'afia'; }
       const a = Math.min(1, (t - idleSince) / .4);
       spr(idleAct, frameAt(t, idleAct === 'afia' ? 5 : 4, 4), KX[idleAct], GROUND, Math.min(a, fade));
-      if (idleAct === 'afia' && Math.random() < .25) spawn(KX.afia + 250, 470, 40 + Math.random() * 80, -40 - Math.random() * 60, .4, '#ffe27a', 300, 3);
+      if (idleAct === 'afia' && CFG.faisca && Math.random() < .25) spawn(KX.afia + CFG.faisca[0], CFG.faisca[1], 40 + Math.random() * 80, -40 - Math.random() * 60, .4, '#ffe27a', 300, 3);
     }
     drawParts(dt);
     // clarão do golpe
     const fa = 1 - (t - flashAt) / .25;
-    if (fa > 0) glow(1010, 420, 220, 'rgba(255,245,210,1)', fa * .9);
+    if (fa > 0) glow(flashX, 420, 220, 'rgba(255,245,210,1)', fa * .9);
     ctx.restore();
   }
 
-  // luta: o orc chega andando, o cavaleiro golpeia, o orc cai e some; repete
+  // luta: o orc chega andando, o herói ataca (corte ou tiro, alternando quando o tema tem os dois), o orc cai e some
   const CYCLE = 3.6, T_RAISE = 1.55, T_SLASH = 1.8, T_FOLLOW = 2.1, T_BACK = 2.6;
   function drawFight(t) {
     const p = Math.max(0, t - fightStart) % CYCLE, cyc = Math.floor((t - fightStart) / CYCLE);
+    const atq = CFG.ataques[cyc % CFG.ataques.length], tiro = atq === 'tiro';
     const kf = p < T_RAISE ? 0 : p < T_SLASH ? 1 : p < T_FOLLOW ? 2 : p < T_BACK ? 3 : 0;
-    const stop = 1060;
+    const stop = tiro ? CFG.paradaTiro : CFG.parada;
+    // tiro: clarão na boca da arma e rastro até o orc
+    if (tiro && p >= T_RAISE && p < T_FOLLOW && lastShot !== cyc) {
+      lastShot = cyc;
+      const f = META.tiro.frames[1], s = SCALE.tiro, bx = KX.fight + (f.w - f.ax) * s - 30, by = GROUND - f.h * s * .58;
+      for (let i = 0; i < 14; i++) spawn(bx + i * (stop - 60 - bx) / 14, by + (Math.random() - .5) * 6, 900, 0, .12, i % 2 ? '#ffd34d' : '#fff4c2', 0, 9);
+      glow(bx, by, 120, 'rgba(255,200,90,1)', .8);
+    }
     // orc
     if (p < T_SLASH) {
       const k = Math.min(1, p / 1.5), x = 2050 - (2050 - stop) * (1 - Math.pow(1 - k, 2));
       spr('orcAnda', k < 1 ? frameAt(p, 7, 4) : 0, x, GROUND);
     } else {
       if (cyc !== lastHit) {
-        lastHit = cyc; shakeUntil = t + .22; flashAt = t;
-        for (let i = 0; i < 40; i++) spawn(1000, 430, 120 + Math.random() * 380, -120 - Math.random() * 340, .8 + Math.random() * .5, Math.random() < .65 ? '#c0182b' : '#7a0d18', 900, 6);
-        for (let i = 0; i < 18; i++) spawn(1000, 430, (Math.random() - .3) * 600, (Math.random() - .6) * 500, .25, '#fff4c2', 0, 6);
+        lastHit = cyc; shakeUntil = t + .22; flashAt = t; flashX = stop - 50;
+        for (let i = 0; i < 40; i++) spawn(stop - 60, 430, 120 + Math.random() * 380, -120 - Math.random() * 340, .8 + Math.random() * .5, Math.random() < .65 ? '#c0182b' : '#7a0d18', 900, 6);
+        for (let i = 0; i < 18; i++) spawn(stop - 60, 430, (Math.random() - .3) * 600, (Math.random() - .6) * 500, .25, '#fff4c2', 0, 6);
       }
       const q = p - T_SLASH, fi = q < .2 ? 0 : q < .45 ? 1 : q < .7 ? 2 : 3;
       const x = stop + Math.min(q, .7) * 200;
       const alpha = p > 3.1 ? Math.max(0, 1 - (p - 3.1) / .45) : 1;
       spr('orcCai', fi, x, GROUND, alpha);
     }
-    spr('luta', kf, KX.fight, GROUND + (kf === 0 ? Math.round(Math.sin(t * 4) * 1.5) * 3 : 0));
+    spr(atq, kf, KX.fight, GROUND + (kf === 0 ? Math.round(Math.sin(t * 4) * 1.5) * 3 : 0));
   }
 
   let lastT = 0, pausado = false;
@@ -194,7 +241,7 @@
     pergunta: ['O Claude tem uma pergunta!', 'têm perguntas!'],
     plano: ['O Claude quer aprovar um plano!', 'querem aprovar planos!'],
   };
-  const IDLE_TEXT = { afia: 'Afiando a espada…', escudo: 'Polindo o escudo…' };
+  const IDLE_TEXT = { get afia() { return CFG.textos.afia; }, get escudo() { return CFG.textos.escudo; } };
   let sessions = [];
   const lastStatus = new Map(), finished = new Map(), DONE = new Set(['idle', 'completed', 'stopped']);
 
@@ -233,11 +280,11 @@
     } else if (mode === 'finished') {
       hud.className = 'done';
       const names = [...finished.values()].map((f) => f.name);
-      $('capT').textContent = names.length === 1 ? 'Vitória! Missão cumprida!' : `Vitória! ${names.length} missões cumpridas!`;
+      $('capT').textContent = names.length === 1 ? `${CFG.textos.vitoria} Missão cumprida!` : `${CFG.textos.vitoria} ${names.length} missões cumpridas!`;
       $('capS').textContent = names.join(' · ') + ' — toque para dispensar';
     } else if (mode === 'busy') {
       hud.className = 'busy';
-      $('capT').textContent = '⚔ Lutando contra orcs…';
+      $('capT').textContent = CFG.textos.luta;
       $('capS').textContent = (busy.length > 1 ? `${busy.length} sessões: ` : '') + busy.map((s) => s.name).join(' · ');
     } else {
       $('capT').textContent = IDLE_TEXT[idleAct];
@@ -260,7 +307,6 @@
   };
   window.cavaleiroSons = (k) => play(k);
   window.cavaleiroSom = () => actx && actx.state;
-  window.cavaleiroEscala = SCALE; window.cavaleiroPos = KX;
 
   // ---------- controle de fora (app da ilha do Mac) ----------
   window.sentinela = {
@@ -275,6 +321,9 @@
     pausar: (sim) => { pausado = !!sim; },
     som: (kind) => play(kind),
     silenciar: (sim) => { mudo = !!sim; },
+    temas: () => Object.keys(METAS).filter((k) => TEMAS[k]).map((id) => ({ id, nome: TEMAS[id].nome })),
+    tema: (nome) => (nome ? usarTema(nome) : Promise.resolve(TEMA)),
+    icone: () => icone(),
   };
 
   // ---------- plugin: sessões chegam como valores "claude-sentinel.<sessão>" enviados pelos hooks ----------
@@ -298,12 +347,12 @@
   }
 
   // ---------- início ----------
-  load().then(() => {
+  usarTema(new URLSearchParams(location.search).get('tema') || 'cavaleiro').then(() => {
     refresh();
     const demo = new URLSearchParams(location.search).get('demo');
     if (demo) cavaleiroTeste(demo);
     else if (FONTE === 'push') ouvirPush();
-    else if (FONTE === 'ilha') { audio(); const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ilha; if (w) w.postMessage({ tipo: 'pronto' }); }
+    else if (FONTE === 'ilha') { audio(); const w = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ilha; if (w) w.postMessage({ tipo: 'pronto', temas: window.sentinela.temas() }); }
     else if (window.phonebox && typeof phonebox.on === 'function') phonebox.on('work', (w) => update(w && w.sessions));
     else {
       const poll = () => fetch('http://127.0.0.1:8765/api/work').then((r) => r.json()).then((w) => update(w.sessions)).catch(() => {});

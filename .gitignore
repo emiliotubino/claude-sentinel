@@ -7,3 +7,5 @@ __pycache__/
 *.key
 macos/.build/
 macos/build/
+arte/temas-locais/
+macos/Recursos/ilha-local.html

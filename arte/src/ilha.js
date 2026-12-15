@@ -8,6 +8,9 @@
       $('ilha').classList.toggle('compacta', !sim);
       window.sentinela.pausar(!sim);
     },
+    tema(nome) {
+      return window.sentinela.tema(nome).then(() => { $('miniIcone').src = window.sentinela.icone(); });
+    },
     layout(o) {
       document.documentElement.style.setProperty('--notch', ((o && o.notch) || 0) + 'px');
     },

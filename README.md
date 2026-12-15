@@ -23,6 +23,22 @@ irmão [phonebox-claude-sentinel](https://github.com/emiliotubino/phonebox-claud
 
 Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode ou `xcode-select --install`).
 
+## Temas
+
+O clique direito na ilha tem **Tema**, para trocar o cenário e os personagens. O repositório traz o tema
+**Cavaleiro**. Dá para criar outros com folhas de sprites próprias:
+
+1. Gere as folhas no mesmo padrão das do cavaleiro (`arte/imagens-originais/`): 4 quadros numa linha, alinhados pelos
+   pés, virados para a direita (o inimigo para a esquerda), fundo magenta liso (`#FF00FF`). O fundo do cenário pode
+   ser mais largo; as laterais são cortadas.
+2. Coloque as imagens em `arte/temas-locais/<tema>/` e registre o tema em `TEMAS` no `arte/processar.py` (nome de cada
+   folha) e no `arte/src/sentinela.js` (escalas, posições, textos e efeitos do cenário). Um tema pode ter dois ataques
+   que se alternam, como corte e tiro.
+3. Rode `processar.py`, `build.py` e `empacotar.sh`.
+
+`arte/temas-locais/` fica fora do Git: os temas dali entram só no app que você compila (`macos/Recursos/ilha-local.html`).
+Use essa pasta para artes que não podem ser publicadas.
+
 ## Instalar pelo Claude Code
 
 Este repositório é um plugin e um marketplace do Claude Code. Dentro do Claude Code:
