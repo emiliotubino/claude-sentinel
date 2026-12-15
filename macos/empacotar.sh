@@ -12,6 +12,7 @@ cp "$BIN" "$APP/Contents/MacOS/Claude Sentinel"
 # ilha-local.html (gerado só quando há temas locais, fora do Git) tem prioridade
 if [ -f Recursos/ilha-local.html ]; then cp Recursos/ilha-local.html "$APP/Contents/Resources/ilha.html"
 else cp Recursos/ilha.html "$APP/Contents/Resources/ilha.html"; fi
+FONTE="$(cd .. && pwd)"   # pasta do código, para o botão Atualizar da ilha
 VERSAO="$(python3 -c 'import json;print(json.load(open("../.claude-plugin/plugin.json"))["version"])')"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -27,6 +28,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleVersion</key><string>${VERSAO}</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>SentinelFonte</key><string>${FONTE}</string>
   <key>NSHighResolutionCapable</key><true/>
 </dict>
 </plist>

@@ -70,6 +70,12 @@ Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub, e 
 
 Nos campos da ilha valem ⌘C, ⌘V, ⌘X, ⌘A e ⌘Z.
 
+O **ⓘ** no canto esquerdo da barra de abas abre o **Sobre**: versão instalada, autor, link do código e
+**Atualizar**. A ilha consulta a versão publicada no GitHub; havendo uma nova, o botão baixa o código
+(`git pull` na pasta de onde o app foi compilado, ou um clone em `~/.claude-sentinel/fonte` se ela não for um
+repositório Git), recompila (cerca de 1 min, precisa das ferramentas Swift), troca o app, atualiza o plugin pelo
+`claude` e reabre a ilha. O passo a passo está em `macos/atualizar.sh`.
+
 ## Temas
 
 O clique direito na ilha tem **Tema**, para trocar o cenário e os personagens. O repositório traz o tema

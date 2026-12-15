@@ -306,6 +306,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             let g = corpo["grande"] as? Bool ?? false
             if g != grande { grande = g; if expandida { posicionar(animado: true) } }
         case "escriba": escriba(corpo)
+        case "sobre": sobre(corpo["acao"] as? String ?? "")
         default: break
         }
     }
@@ -498,6 +499,113 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         entregarEscriba()
     }
 
+    // MARK: Sobre: versão, link do GitHub e atualizar
+
+    static let repositorio = "emiliotubino/claude-sentinel"
+    private var versaoAtual: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev" }
+    private var estadoSobre: [String: Any] = [:]
+    private var ultimaVerificacao = Date.distantPast
+
+    private func entregarSobre() {
+        var d = estadoSobre
+        d["versao"] = versaoAtual
+        d["repo"] = Ilha.repositorio
+        entregarJS("ilha.sobre", d)
+    }
+
+    private static func versaoMaior(_ a: String, _ b: String) -> Bool {   // a > b, comparando números
+        let x = a.split(separator: ".").map { Int($0) ?? 0 }, y = b.split(separator: ".").map { Int($0) ?? 0 }
+        for i in 0..<max(x.count, y.count) {
+            let p = i < x.count ? x[i] : 0, q = i < y.count ? y[i] : 0
+            if p != q { return p > q }
+        }
+        return false
+    }
+
+    private func sobre(_ acao: String) {
+        switch acao {
+        case "abrir":   // verifica ao abrir a página, no máximo a cada 10 min
+            if estadoSobre["estado"] as? String == "atualizando" || Date().timeIntervalSince(ultimaVerificacao) < 600 { entregarSobre(); return }
+            verificarVersao()
+        case "verificar": verificarVersao()
+        case "atualizar": atualizar()
+        default: break
+        }
+    }
+
+    private func verificarVersao() {
+        ultimaVerificacao = Date()
+        estadoSobre = ["estado": "verificando"]; entregarSobre()
+        let url = URL(string: "https://raw.githubusercontent.com/\(Ilha.repositorio)/main/.claude-plugin/plugin.json")!
+        var pedido = URLRequest(url: url); pedido.cachePolicy = .reloadIgnoringLocalCacheData; pedido.timeoutInterval = 15
+        URLSession.shared.dataTask(with: pedido) { [weak self] dados, _, _ in
+            let ultima = (dados.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] })?["version"] as? String
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if let ultima {
+                    self.estadoSobre = ["estado": Ilha.versaoMaior(ultima, self.versaoAtual) ? "nova" : "ok", "ultima": ultima]
+                } else {
+                    self.estadoSobre = ["estado": "erro", "erro": "Não consegui consultar o GitHub."]
+                }
+                self.entregarSobre()
+            }
+        }.resume()
+    }
+
+    private func atualizar() {
+        guard estadoSobre["estado"] as? String != "atualizando" else { return }
+        let app = Bundle.main.bundlePath
+        let fonte = Bundle.main.object(forInfoDictionaryKey: "SentinelFonte") as? String ?? ""
+        let script = (fonte as NSString).appendingPathComponent("macos/atualizar.sh")
+        guard !fonte.isEmpty, FileManager.default.isExecutableFile(atPath: script) else {
+            estadoSobre = ["estado": "erro", "erro": "Não achei o código do app. Atualize pelo Claude: /claude-sentinel:instalar."]
+            entregarSobre(); return
+        }
+        // roda uma cópia do script: o git pull pode trocar o original no meio
+        let copia = FileManager.default.temporaryDirectory.appendingPathComponent("claude-sentinel-atualizar.sh")
+        try? FileManager.default.removeItem(at: copia)
+        guard (try? FileManager.default.copyItem(at: URL(fileURLWithPath: script), to: copia)) != nil else { return }
+        estadoSobre = ["estado": "atualizando", "etapa": "Começando"]; entregarSobre()
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/bash"); p.arguments = [copia.path, fonte, app]
+            var amb = ProcessInfo.processInfo.environment
+            if let c = Escriba.claude { amb["CLAUDE_BIN"] = c }
+            p.environment = amb
+            let saida = Pipe(), erro = Pipe(); p.standardOutput = saida; p.standardError = erro
+            var ultimaLinha = ""
+            saida.fileHandleForReading.readabilityHandler = { h in
+                guard let t = String(data: h.availableData, encoding: .utf8) else { return }
+                for linha in t.split(separator: "\n") where linha.hasPrefix("etapa: ") {
+                    let etapa = String(linha.dropFirst(7))
+                    DispatchQueue.main.async { self?.estadoSobre["etapa"] = etapa; self?.entregarSobre() }
+                }
+                if let l = t.split(separator: "\n").last { ultimaLinha = String(l) }
+            }
+            do { try p.run() } catch {
+                DispatchQueue.main.async { self?.estadoSobre = ["estado": "erro", "erro": "Não consegui rodar a atualização."]; self?.entregarSobre() }
+                return
+            }
+            let textoErro = String(data: erro.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+            p.waitUntilExit()
+            saida.fileHandleForReading.readabilityHandler = nil
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if p.terminationStatus == 0 {
+                    self.estadoSobre = ["estado": "reabrindo"]; self.entregarSobre()
+                    // reabre o app novo depois que este fechar
+                    let r = Process(); r.executableURL = URL(fileURLWithPath: "/bin/sh")
+                    r.arguments = ["-c", "sleep 1.5; /usr/bin/open \"$0\"", app]
+                    try? r.run()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.sairDoApp() }
+                } else {
+                    let motivo = textoErro.split(separator: "\n").last.map(String.init) ?? ultimaLinha
+                    self.estadoSobre = ["estado": "erro", "erro": "A atualização falhou: " + String(motivo.prefix(200))]
+                    self.entregarSobre()
+                }
+            }
+        }
+    }
+
     // MARK: Progresso (XP): orcs derrotados e sessões terminadas
 
     private var arquivoProgresso: URL { Ilha.base.appendingPathComponent("progresso.json") }
@@ -559,16 +667,18 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                 DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
                     foto("expandida") {
                         self.buscar()
+                        self.fixar(true)   // a ilha cresce na aba Escriba; fixada, ela não recolhe sem o mouse em cima
                         // fotografa cada aba e depois recolhe
                         func aba(_ resto: [String]) {
                             guard let pg = resto.first else {
                                 self.js("document.querySelector('#abas button[data-pg=cena]').click()")
+                                self.fixar(false)
                                 self.expandida = true
                                 self.mouseSaiu()
                                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { foto("recolhida") { NSApp.terminate(nil) } }
                                 return
                             }
-                            self.js("document.querySelector('#abas button[data-pg=\(pg)]').click()")
+                            self.js(pg == "sobre" ? "document.getElementById('sobreBtn').click()" : "document.querySelector('#abas button[data-pg=\(pg)]').click()")
                             if pg == "escriba", let texto = Ilha.argumento("--escriba"),
                                let j = try? JSONSerialization.data(withJSONObject: [texto]), let lista = String(data: j, encoding: .utf8) {
                                 // escreve um texto de teste e espera o Claude responder
@@ -577,9 +687,9 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                                     DispatchQueue.main.asyncAfter(deadline: .now() + 25) { foto(pg) { aba(Array(resto.dropFirst())) } } } }
                                 return
                             }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { foto(pg) { aba(Array(resto.dropFirst())) } }
+                            DispatchQueue.main.asyncAfter(deadline: .now() + (pg == "sobre" ? 4 : 1)) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                        aba(["huntings", "prs", "conquistas", "uso", "escriba"])
+                        aba(["huntings", "prs", "conquistas", "uso", "escriba", "sobre"])
                     }
                 }
             }

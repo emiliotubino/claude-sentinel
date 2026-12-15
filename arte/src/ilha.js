@@ -17,12 +17,15 @@
     pagina = pg;
     document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.classList.toggle('ativa', b.dataset.pg === pg));
     document.querySelectorAll('.pg').forEach((s) => { s.hidden = s.id !== pg; });
+    $('sobreBtn').classList.toggle('ativa', pg === 'sobre');
     window.sentinela.pausar(!expandida || pg !== 'cena');
     if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
     if (pg === 'escriba') desenharEscriba();
+    if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
     enviar({ tipo: 'tamanho', grande: pg === 'escriba' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
+  $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
   $('fechar').addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'fixar', sim: false }); });
   let rolagem = 0;
   $('ilha').addEventListener('wheel', (e) => {   // rolagem horizontal do trackpad troca de aba
@@ -420,6 +423,33 @@
       : '<div class="sub">Escreva um texto acima. A melhoria em português e a tradução para inglês aparecem aqui.</div>';
   }
 
+  // ---------- sobre: versão, links e atualizar ----------
+  let sobre = {};
+  document.querySelectorAll('#sobre a[data-url]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); enviar({ tipo: 'abrirPR', url: a.dataset.url }); }));
+  $('sAtualizar').addEventListener('click', () => {
+    if (sobre.estado === 'nova') { enviar({ tipo: 'sobre', acao: 'atualizar' }); sobre = Object.assign({}, sobre, { estado: 'atualizando', etapa: 'Começando' }); }
+    else if (sobre.estado !== 'atualizando' && sobre.estado !== 'verificando') { enviar({ tipo: 'sobre', acao: 'verificar' }); sobre = Object.assign({}, sobre, { estado: 'verificando' }); }
+    desenharSobre();
+  });
+  function desenharSobre() {
+    $('sIcone').src = window.sentinela.icone();
+    $('sVersao').textContent = sobre.versao ? 'Versão ' + sobre.versao : '';
+    const b = $('sAtualizar'), e = $('sEstado');
+    const est = sobre.estado || 'verificando';
+    e.className = 'sub ' + est;
+    e.textContent = {
+      verificando: 'Procurando atualizações…',
+      ok: '✓ Você está na versão mais recente.',
+      nova: `Nova versão disponível: ${sobre.ultima}.`,
+      atualizando: `⏳ ${sobre.etapa || 'Atualizando'}…`,
+      reabrindo: '✓ Atualizado. Reabrindo a ilha…',
+      erro: '⚠ ' + (sobre.erro || 'Algo deu errado.'),
+    }[est] || '';
+    b.textContent = est === 'nova' ? `Atualizar para ${sobre.ultima}` : est === 'atualizando' || est === 'reabrindo' ? 'Atualizando…' : 'Procurar atualizações';
+    b.classList.toggle('permitir', est === 'nova');
+    b.disabled = est === 'verificando' || est === 'atualizando' || est === 'reabrindo';
+  }
+
   window.ilha = {
     expandir(sim) {
       if (!sim && expandida && vistoAberto && !fixada) soltar();
@@ -446,6 +476,7 @@
     prs(p) { prs = p || {}; desenharConquistas(); },
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
+    sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
     escriba(d) {
       const antes = escriba.escrevendo, assinatura = JSON.stringify((escriba.itens || []).map((i) => i.id));
       escriba = d || { itens: [] }; if (!Array.isArray(escriba.itens)) escriba.itens = [];

@@ -209,10 +209,24 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 @keyframes pulsaPilha { 50% { border-color: var(--c); } }
 #cena.compilha #pergunta { left: 152px; border-left: 1px solid #27272a; }
 #ilha.compacta #pilha { display: none; }
+
+/* ---------- sobre ---------- */
+#abas #sobreBtn { position: absolute; left: 10px; font-size: 14px; padding: 2px 7px; }
+#sobre { display: flex; flex-direction: column; gap: 8px; padding: 10px 22px 12px; box-sizing: border-box; }
+.scab { display: flex; align-items: center; gap: 12px; }
+.scab img { height: 40px; image-rendering: pixelated; }
+.snome { font-size: 16px; font-weight: 800; color: #fafafa; }
+.sdesc { margin: 0; color: #d4d4d8; font-size: 11.5px; line-height: 1.45; }
+.slinhas { display: flex; flex-direction: column; gap: 3px; }
+.slinhas a { color: #93c5fd; text-decoration: none; font-weight: 600; } .slinhas a:hover { text-decoration: underline; }
+.satualizar { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+.satualizar .sub { flex: 1; } #sEstado.ok, #sEstado.reabrindo { color: #4ade80; } #sEstado.nova { color: #fbbf24; } #sEstado.erro { color: #f87171; }
+#sAtualizar[disabled] { opacity: .5; pointer-events: none; }
 </style>
 <div id="ilha" class="compacta">
   <nav id="abas">
     <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button>
+    <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
   <section id="cena" class="pg">
@@ -269,7 +283,18 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
     <div id="eEstado" class="sub"></div>
     <div id="eLista"></div>
   </section>
+  <section id="sobre" class="pg" hidden>
+    <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
+    <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, e traduz com o Escriba.</p>
+    <div class="slinhas">
+      <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
+      <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>
+    </div>
+    <div class="satualizar"><span id="sEstado" class="sub"></span><button id="sAtualizar" class="acao"></button></div>
+  </section>
   <section id="conquistas" class="pg" hidden>
+
     <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>
     <table id="cqPRs"><tr><th></th><th>Semana</th><th>Mês</th><th>Ano</th></tr>
       <tr><td>PRs abertos</td><td data-k="abertos.semana">–</td><td data-k="abertos.mes">–</td><td data-k="abertos.ano">–</td></tr>
@@ -697,12 +722,15 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
     pagina = pg;
     document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.classList.toggle('ativa', b.dataset.pg === pg));
     document.querySelectorAll('.pg').forEach((s) => { s.hidden = s.id !== pg; });
+    $('sobreBtn').classList.toggle('ativa', pg === 'sobre');
     window.sentinela.pausar(!expandida || pg !== 'cena');
     if (pg === 'uso') desenharUso(); if (pg === 'conquistas') desenharConquistas(); if (pg === 'huntings') desenharCacadas(); if (pg === 'prs') desenharPRs();
     if (pg === 'escriba') desenharEscriba();
+    if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
     enviar({ tipo: 'tamanho', grande: pg === 'escriba' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
+  $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
   $('fechar').addEventListener('click', (e) => { e.stopPropagation(); enviar({ tipo: 'fixar', sim: false }); });
   let rolagem = 0;
   $('ilha').addEventListener('wheel', (e) => {   // rolagem horizontal do trackpad troca de aba
@@ -1100,6 +1128,33 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
       : '<div class="sub">Escreva um texto acima. A melhoria em português e a tradução para inglês aparecem aqui.</div>';
   }
 
+  // ---------- sobre: versão, links e atualizar ----------
+  let sobre = {};
+  document.querySelectorAll('#sobre a[data-url]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); enviar({ tipo: 'abrirPR', url: a.dataset.url }); }));
+  $('sAtualizar').addEventListener('click', () => {
+    if (sobre.estado === 'nova') { enviar({ tipo: 'sobre', acao: 'atualizar' }); sobre = Object.assign({}, sobre, { estado: 'atualizando', etapa: 'Começando' }); }
+    else if (sobre.estado !== 'atualizando' && sobre.estado !== 'verificando') { enviar({ tipo: 'sobre', acao: 'verificar' }); sobre = Object.assign({}, sobre, { estado: 'verificando' }); }
+    desenharSobre();
+  });
+  function desenharSobre() {
+    $('sIcone').src = window.sentinela.icone();
+    $('sVersao').textContent = sobre.versao ? 'Versão ' + sobre.versao : '';
+    const b = $('sAtualizar'), e = $('sEstado');
+    const est = sobre.estado || 'verificando';
+    e.className = 'sub ' + est;
+    e.textContent = {
+      verificando: 'Procurando atualizações…',
+      ok: '✓ Você está na versão mais recente.',
+      nova: `Nova versão disponível: ${sobre.ultima}.`,
+      atualizando: `⏳ ${sobre.etapa || 'Atualizando'}…`,
+      reabrindo: '✓ Atualizado. Reabrindo a ilha…',
+      erro: '⚠ ' + (sobre.erro || 'Algo deu errado.'),
+    }[est] || '';
+    b.textContent = est === 'nova' ? `Atualizar para ${sobre.ultima}` : est === 'atualizando' || est === 'reabrindo' ? 'Atualizando…' : 'Procurar atualizações';
+    b.classList.toggle('permitir', est === 'nova');
+    b.disabled = est === 'verificando' || est === 'atualizando' || est === 'reabrindo';
+  }
+
   window.ilha = {
     expandir(sim) {
       if (!sim && expandida && vistoAberto && !fixada) soltar();
@@ -1126,6 +1181,7 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
     prs(p) { prs = p || {}; desenharConquistas(); },
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
+    sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
     escriba(d) {
       const antes = escriba.escrevendo, assinatura = JSON.stringify((escriba.itens || []).map((i) => i.id));
       escriba = d || { itens: [] }; if (!Array.isArray(escriba.itens)) escriba.itens = [];

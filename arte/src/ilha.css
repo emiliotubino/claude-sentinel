@@ -191,3 +191,16 @@ textarea.texto:focus { border-color: #60a5fa; } textarea.texto::placeholder { co
 @keyframes pulsaPilha { 50% { border-color: var(--c); } }
 #cena.compilha #pergunta { left: 152px; border-left: 1px solid #27272a; }
 #ilha.compacta #pilha { display: none; }
+
+/* ---------- sobre ---------- */
+#abas #sobreBtn { position: absolute; left: 10px; font-size: 14px; padding: 2px 7px; }
+#sobre { display: flex; flex-direction: column; gap: 8px; padding: 10px 22px 12px; box-sizing: border-box; }
+.scab { display: flex; align-items: center; gap: 12px; }
+.scab img { height: 40px; image-rendering: pixelated; }
+.snome { font-size: 16px; font-weight: 800; color: #fafafa; }
+.sdesc { margin: 0; color: #d4d4d8; font-size: 11.5px; line-height: 1.45; }
+.slinhas { display: flex; flex-direction: column; gap: 3px; }
+.slinhas a { color: #93c5fd; text-decoration: none; font-weight: 600; } .slinhas a:hover { text-decoration: underline; }
+.satualizar { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+.satualizar .sub { flex: 1; } #sEstado.ok, #sEstado.reabrindo { color: #4ade80; } #sEstado.nova { color: #fbbf24; } #sEstado.erro { color: #f87171; }
+#sAtualizar[disabled] { opacity: .5; pointer-events: none; }

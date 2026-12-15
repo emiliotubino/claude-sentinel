@@ -1,6 +1,7 @@
 <div id="ilha" class="compacta">
   <nav id="abas">
     <button data-pg="cena" class="ativa">Cena</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button>
+    <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
   <section id="cena" class="pg">
@@ -35,7 +36,18 @@
     <div id="eEstado" class="sub"></div>
     <div id="eLista"></div>
   </section>
+  <section id="sobre" class="pg" hidden>
+    <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
+    <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, e traduz com o Escriba.</p>
+    <div class="slinhas">
+      <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
+      <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>
+    </div>
+    <div class="satualizar"><span id="sEstado" class="sub"></span><button id="sAtualizar" class="acao"></button></div>
+  </section>
   <section id="conquistas" class="pg" hidden>
+
     <div class="nivel"><div id="cqNivel">Nível 1</div><div class="barra"><i id="cqBarra"></i></div><div id="cqXP" class="sub"></div></div>
     <table id="cqPRs"><tr><th></th><th>Semana</th><th>Mês</th><th>Ano</th></tr>
       <tr><td>PRs abertos</td><td data-k="abertos.semana">–</td><td data-k="abertos.mes">–</td><td data-k="abertos.ano">–</td></tr>
