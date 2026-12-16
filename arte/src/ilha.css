@@ -131,7 +131,8 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 
 /* ---------- prs ---------- */
 #prs { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
-.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; }
+.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prRepo { flex: none; max-width: 230px; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 8px; padding: 3px 6px; font: 600 11.5px -apple-system, sans-serif; }
 #prAtualizar { padding: 2px 9px; }
 #prLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
 .pr { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }

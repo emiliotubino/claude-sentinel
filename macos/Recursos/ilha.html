@@ -149,7 +149,8 @@ td:first-child, th:first-child { text-align: left; color: #d4d4d8; font-weight: 
 
 /* ---------- prs ---------- */
 #prs { display: flex; flex-direction: column; gap: 5px; padding: 8px 18px 10px; box-sizing: border-box; }
-.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; }
+.prcab { display: flex; align-items: center; gap: 8px; } .prcab .sub { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#prRepo { flex: none; max-width: 230px; background: #18181b; color: #fafafa; border: 1px solid #3f3f46; border-radius: 8px; padding: 3px 6px; font: 600 11.5px -apple-system, sans-serif; }
 #prAtualizar { padding: 2px 9px; }
 #prLista { flex: 1; overflow: auto; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
 .pr { display: flex; align-items: center; gap: 7px; padding: 4px 6px; border-radius: 7px; cursor: pointer; }
@@ -333,7 +334,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     <div id="hLista"></div>
   </section>
   <section id="prs" class="pg" hidden>
-    <div class="prcab"><span id="prResumo" class="sub"></span><button id="prAtualizar" class="acao" title="Atualizar">↻</button></div>
+    <div class="prcab"><select id="prRepo" title="Escolher o repositório"><option value="">Todos os repositórios</option></select><span id="prResumo" class="sub"></span><button id="prAtualizar" class="acao" title="Atualizar">↻</button></div>
     <div id="prLista"></div>
   </section>
   <section id="escriba" class="pg" hidden>
@@ -1041,21 +1042,36 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     if (p.revisao === 'APPROVED' && p.ci === 'SUCCESS') return 1;
     return p.rascunho ? 3 : 2;
   }
+  // repositório escolhido na aba PRs ('' = todos); fica guardado entre aberturas
+  const repoEscolhido = () => { try { return window.localStorage.getItem('prRepo') || ''; } catch (e) { return ''; } };
+  const prsDoRepo = () => { const r = repoEscolhido(); return (listaPRs.itens || []).filter((p) => !r || p.repo === r); };
+  function desenharRepos() {
+    const sel = $('prRepo'), atual = repoEscolhido(), conta = {};
+    for (const p of listaPRs.itens || []) conta[p.repo] = (conta[p.repo] || 0) + 1;
+    if (atual && !(atual in conta)) conta[atual] = 0;
+    const repos = Object.keys(conta).sort((a, b) => a.localeCompare(b));
+    sel.textContent = '';
+    sel.append(new Option(`Todos os repositórios (${(listaPRs.itens || []).length})`, ''));
+    for (const r of repos) sel.append(new Option(`${r} (${conta[r]})`, r));
+    sel.value = atual;
+  }
   function desenharPRs() {
     const lista = $('prLista'); lista.textContent = '';
-    const itens = (listaPRs.itens || []).slice().sort((a, b) => gravidade(a) - gravidade(b) || String(b.criado).localeCompare(String(a.criado)));
+    desenharRepos();
+    const itens = prsDoRepo().slice().sort((a, b) => gravidade(a) - gravidade(b) || String(b.criado).localeCompare(String(a.criado)));
     const abertos = itens.filter((p) => p.estado === 'OPEN').length, mesclados = itens.length - abertos;
     const min = listaPRs.em ? Math.round((Date.now() / 1000 - listaPRs.em) / 60) : null;
     $('prResumo').textContent = listaPRs.erro === 'sem-gh' ? 'Instale e faça login no GitHub CLI (gh) para ver seus PRs.'
       : listaPRs.erro ? 'Não consegui consultar o GitHub agora.'
       : !listaPRs.em ? 'Consultando o GitHub…'
       : `${abertos} abertos (últimos 7 dias) · ${mesclados} mesclados hoje · atualizado ${min < 1 ? 'agora' : `há ${min} min`}`;
-    if (listaPRs.em && !itens.length) lista.append(el('div', 'vazio', 'Nenhum PR aberto nos últimos 7 dias.'));
+    if (listaPRs.em && !itens.length) lista.append(el('div', 'vazio', repoEscolhido() ? 'Nenhum PR seu neste repositório nos últimos 7 dias.' : 'Nenhum PR aberto nos últimos 7 dias.'));
     for (const p of itens) {
       const li = el('div', 'pr' + (p.estado === 'MERGED' ? ' mesclado' : ''));
       const [ic, cor, dica] = p.estado === 'MERGED' ? ['⇣', '#a78bfa', 'Mesclado'] : CI[p.ci] || ['–', '#71717a', 'Sem CI'];
       const s = el('span', 'ci', ic); s.style.color = cor; s.title = dica; li.append(s);
-      li.append(el('span', 'num', '#' + p.numero), el('span', 'tit', p.titulo), el('span', 'repo', String(p.repo).split('/').pop()));
+      li.append(el('span', 'num', '#' + p.numero), el('span', 'tit', p.titulo));
+      if (!repoEscolhido()) li.append(el('span', 'repo', String(p.repo).split('/').pop()));
       if (p.estado === 'MERGED') li.append(el('span', 'selo roxo', 'Mesclado'));
       else {
         if (p.rascunho) li.append(el('span', 'selo cinza', 'Rascunho'));
@@ -1079,6 +1095,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
       lista.append(li);
     }
   }
+  $('prRepo').addEventListener('change', (e) => { try { window.localStorage.setItem('prRepo', e.target.value); } catch (x) {} desenharPRs(); placar(); });
   $('prAtualizar').addEventListener('click', () => { listaPRs = {}; desenharPRs(); enviar({ tipo: 'atualizarPRs' }); });
 
   // ---------- conquistas ----------
@@ -1163,7 +1180,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     const hoje = dia();
     const feitas = cacadas.filter((c) => c.feita === hoje).length, abertas = cacadas.filter((c) => !c.feita).length;
     $('plCacadas').textContent = `${feitas}/${feitas + abertas}`;
-    $('plPRs').textContent = listaPRs.itens ? listaPRs.itens.filter((p) => p.estado === 'OPEN').length : '–';
+    $('plPRs').textContent = listaPRs.itens ? prsDoRepo().filter((p) => p.estado === 'OPEN').length : '–';
     $('miniCacadas').hidden = !abertas; $('miniCacadas').querySelector('b').textContent = abertas;
     $('plOrcs').textContent = (((progresso.orcsDia || {})[hoje] || 0) + pendente.orcs).toLocaleString('pt-BR');
     const r = proximaReuniao(); $('plAgendaBtn').hidden = !r;
