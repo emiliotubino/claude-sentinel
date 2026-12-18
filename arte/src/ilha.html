@@ -1,6 +1,6 @@
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="grimorio" hidden>Grimório</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="mindnote">MindNote</button><button data-pg="grimorio" hidden>Grimório</button>
     <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
@@ -43,6 +43,22 @@
     <div id="eEstado" class="sub"></div>
     <div id="eLista"></div>
   </section>
+  <section id="mindnote" class="pg" hidden>
+    <aside class="nlado">
+      <input id="nBusca" class="texto" placeholder="Buscar nas notas…" spellcheck="false">
+      <button id="nNova" class="acao permitir">+ Nova nota</button>
+      <div id="nLista"></div>
+      <button id="nPasta" class="nlink" title="Abrir a pasta das notas no Finder">Abrir a pasta ↗</button>
+    </aside>
+    <div class="nnota">
+      <div class="ncab"><input id="nNome" class="texto" maxlength="80" spellcheck="false" title="Nome da nota (é o nome do arquivo .md)">
+        <button id="nFixar" class="acao" title="Fixar no topo">📌</button><button id="nVer" class="acao" title="Alternar entre editar e ver formatado">Prévia</button><button id="nApagar" class="acao" title="Mandar a nota para o Lixo">Apagar</button></div>
+      <div id="nErro" hidden></div>
+      <textarea id="nTexto" class="texto" spellcheck="false" placeholder="Escreva aqui. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**."></textarea>
+      <div id="nPrevia" hidden></div>
+      <div id="nVazia" class="avazio" hidden><span>Nenhuma nota aberta. Crie uma em <b>+ Nova nota</b>: cada assunto num arquivo.</span></div>
+    </div>
+  </section>
   <section id="grimorio" class="pg" hidden>
     <div class="gcab"><span class="sub">Abrir em</span><select id="gPasta"></select><button id="gEscolher" class="acao" title="Escolher outra pasta">Outra pasta…</button><button id="gNovo" class="acao permitir">+ Novo feitiço</button></div>
     <div id="gForm" hidden>
@@ -56,7 +72,7 @@
   <section id="sobre" class="pg" hidden>
     <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
     <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
-      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app).</p>
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app) e guarda suas anotações no MindNote.</p>
     <div class="slinhas">
       <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
       <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>

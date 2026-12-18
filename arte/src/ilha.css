@@ -260,3 +260,27 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
 .satualizar { margin-top: auto; display: flex; align-items: center; gap: 10px; }
 .satualizar .sub { flex: 1; } #sEstado.ok, #sEstado.reabrindo { color: #4ade80; } #sEstado.nova { color: #fbbf24; } #sEstado.erro { color: #f87171; }
 #sAtualizar[disabled] { opacity: .5; pointer-events: none; }
+
+/* ---------- MindNote: notas separadas por arquivo ---------- */
+#mindnote { display: flex; gap: 12px; padding: 8px 18px 12px; box-sizing: border-box; }
+#mindnote[hidden] { display: none; }
+.nlado { flex: none; width: 200px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+#nLista { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.nitem { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 8px; }
+.nitem:hover { background: #18181b; } .nitem.sel { background: #1e293b; box-shadow: inset 0 0 0 1px #3b82f6; }
+.nitem .nt { color: #fafafa; font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nitem .ns { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nitem mark { background: #854d0e; color: #fef9c3; border-radius: 3px; }
+.nlink { all: unset; cursor: pointer; color: #a1a1aa; font-size: 11px; text-align: center; } .nlink:hover { color: #fafafa; }
+.nnota { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ncab { display: flex; gap: 6px; align-items: center; } .ncab input.texto { flex: 1; font-weight: 700; font-size: 14px; }
+#nFixar.sel { background: #854d0e; } #nApagar.confirmar { background: #7f1d1d; }
+#nTexto { height: auto; flex: 1; font: 500 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+#nPrevia { flex: 1; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #18181b; border: 1px solid #3f3f46; color: #e4e4e7; font-size: 13px; line-height: 1.5; }
+#nPrevia h1, #nPrevia h2, #nPrevia h3 { color: #fafafa; margin: 8px 0 4px; } #nPrevia h1 { font-size: 17px; } #nPrevia h2 { font-size: 15px; } #nPrevia h3 { font-size: 13.5px; }
+#nPrevia p { margin: 4px 0; } #nPrevia .li { margin: 2px 0; } #nPrevia blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid #52525b; color: #a1a1aa; }
+#nPrevia code { background: #27272a; padding: 0 4px; border-radius: 4px; font-size: 12px; } #nPrevia pre { background: #0f0f12; padding: 8px; border-radius: 6px; overflow: auto; font-size: 12px; }
+#nPrevia label.tarefa { display: flex; gap: 6px; align-items: baseline; cursor: pointer; margin: 2px 0; } #nPrevia label.tarefa.feita span { color: #71717a; text-decoration: line-through; }
+#nPrevia hr { border: none; border-top: 1px solid #3f3f46; }
+#nErro { color: #fca5a5; font-size: 11.5px; }
+#nNova { text-align: center; }

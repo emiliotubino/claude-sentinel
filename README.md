@@ -28,7 +28,7 @@ Precisa de macOS 13 ou mais novo e das ferramentas de compilação Swift (Xcode 
 A pílula fechada mostra o ícone do herói, o número de caçadas abertas (🏹) e o estado das sessões.
 
 Passe o mouse na pílula para abrir a ilha; clique nela para deixá-la aberta (clique fora ou no × para soltar).
-No topo há sete abas (também trocam com rolagem lateral do trackpad):
+No topo há oito abas (também trocam com rolagem lateral do trackpad):
 
 - **Cena:** a animação, com um placar no canto: 🏹 caçadas de hoje (concluídas/total), PRs abertos e 💀 orcs
   derrotados hoje (clique para ir à aba de cada um). Com duas ou mais sessões ativas (trabalhando, com pedido ou
@@ -86,6 +86,12 @@ No topo há sete abas (também trocam com rolagem lateral do trackpad):
   no seu plano, de 5 a 10 s por texto). Guarda os últimos 40 em `~/.claude-sentinel/escriba.json`. Para mudar o jeito dele, escreva
   suas instruções em `~/.claude-sentinel/escriba.md` (a resposta precisa continuar no formato JSON das instruções
   padrão, em `macos/Sources/main.swift`).
+- **MindNote:** suas anotações, cada assunto num arquivo para não misturar. Cada nota é um `.md` em
+  `~/.claude-sentinel/notas/` (o nome do arquivo é o título): abre em qualquer editor e entra no seu backup.
+  Escreva à vontade: salva sozinho. **Prévia** mostra o Markdown formatado (títulos, listas, `- [ ]` tarefas que
+  você marca com um clique). A busca procura no nome e no texto, sem ligar para acentos; 📌 fixa a nota no topo;
+  **Apagar** (duas vezes) manda para o Lixo. Peça ao Claude "anota na nota Ideias que…" ou use
+  `/claude-sentinel:nota`: ele acrescenta no fim (cria a nota se não existir), lê, lista e busca, mas nunca apaga.
 
 **Escriba em qualquer app (⌃⌥T):** selecione um texto em qualquer lugar e aperte **⌃⌥T** (Control + Option + T).
 Se o texto estiver em inglês, vem em português; em português (ou outro idioma), vem em inglês. A tradução vai para

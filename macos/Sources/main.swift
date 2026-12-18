@@ -330,6 +330,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             if g != grande { grande = g; if expandida { posicionar(animado: true) } }
         case "escriba": escriba(corpo)
         case "grimorio": grimorio(corpo)
+        case "notas": notas(corpo)
         case "agenda": agenda(corpo)
         case "corrigirCI": sessaoDoPR(corpo, revisar: false)
         case "revisarPR": sessaoDoPR(corpo, revisar: true)
@@ -736,6 +737,72 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         NSWorkspace.shared.open(url)
     }
 
+    // MARK: MindNote: notas separadas por arquivo (~/.claude-sentinel/notas/<nome>.md)
+
+    private static var pastaNotas: URL { base.appendingPathComponent("notas") }
+    private static var arquivoFixadas: URL { base.appendingPathComponent("notas.json") }
+
+    /// O mesmo que scripts/nota.py faz: sem barras nem dois-pontos, sem ponto no começo, até 80 letras.
+    static func nomeDeNota(_ bruto: String) -> String {
+        var n = String(bruto.map { "/\\:".contains($0) || $0.asciiValue.map { $0 < 32 } == true ? " " : $0 })
+        n = n.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+        while n.hasPrefix(".") || n.hasPrefix(" ") { n.removeFirst() }
+        if n.lowercased().hasSuffix(".md") { n.removeLast(3) }
+        return String(n.prefix(80)).trimmingCharacters(in: .whitespaces)
+    }
+
+    private func notas(_ corpo: [String: Any]) {
+        let fm = FileManager.default, pasta = Ilha.pastaNotas
+        var fixadas = Ilha.lerJSON(Ilha.arquivoFixadas)?["fixadas"] as? [String] ?? []
+        let antes = fixadas
+        func url(_ nome: String) -> URL { pasta.appendingPathComponent(nome + ".md") }
+        let nome = Ilha.nomeDeNota(corpo["nome"] as? String ?? "")
+        var extra: [String: Any] = [:]
+        try? fm.createDirectory(at: pasta, withIntermediateDirectories: true)
+        switch corpo["acao"] as? String {
+        case "salvar":
+            guard !nome.isEmpty, let texto = corpo["texto"] as? String else { return }
+            try? texto.write(to: url(nome), atomically: true, encoding: .utf8)
+            return   // a página já tem o texto; a lista volta no próximo "listar"
+        case "criar":
+            let base = nome.isEmpty ? "Nova nota" : nome
+            var novo = base, i = 2
+            while fm.fileExists(atPath: url(novo).path) { novo = "\(base) \(i)"; i += 1 }
+            try? "".write(to: url(novo), atomically: true, encoding: .utf8)
+            extra["criada"] = novo
+        case "renomear":
+            let de = Ilha.nomeDeNota(corpo["de"] as? String ?? "")
+            guard !de.isEmpty, !nome.isEmpty, de != nome else { return }
+            if fm.fileExists(atPath: url(nome).path) && de.lowercased() != nome.lowercased() {
+                extra["erro"] = "Já existe uma nota com esse nome."; extra["renomeada"] = de
+            } else if (try? fm.moveItem(at: url(de), to: url(nome))) != nil {
+                fixadas = fixadas.map { $0 == de ? nome : $0 }; extra["renomeada"] = nome
+            } else { extra["renomeada"] = de }
+        case "apagar":   // vai para o Lixo: dá para recuperar
+            guard !nome.isEmpty else { return }
+            try? fm.trashItem(at: url(nome), resultingItemURL: nil)
+            fixadas.removeAll { $0 == nome }
+        case "fixar":
+            fixadas.removeAll { $0 == nome }
+            if corpo["sim"] as? Bool == true { fixadas.insert(nome, at: 0) }
+        case "abrirPasta":
+            fixar(false); NSWorkspace.shared.open(pasta); return
+        default: break   // "listar"
+        }
+        if fixadas != antes { Ilha.gravarJSON(["fixadas": fixadas], em: Ilha.arquivoFixadas) }
+        let arquivos = (try? fm.contentsOfDirectory(at: pasta, includingPropertiesForKeys: [.contentModificationDateKey])) ?? []
+        let lista: [[String: Any]] = arquivos.compactMap { u in
+            let n = u.lastPathComponent
+            guard u.pathExtension == "md", !n.hasPrefix(".") else { return nil }
+            let titulo = String(n.dropLast(3))
+            let em = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?.timeIntervalSince1970 ?? 0
+            let texto = (try? String(contentsOf: u, encoding: .utf8)) ?? ""
+            return ["nome": titulo, "texto": String(texto.prefix(200_000)), "em": em, "fixada": fixadas.contains(titulo)]
+        }
+        extra["notas"] = lista; extra["pasta"] = pasta.path
+        entregarJS("ilha.notas", extra)
+    }
+
     // MARK: Agenda: reuniões de hoje do app Calendário do Mac (EventKit); aviso na pílula antes de cada uma
 
     private let calendario = EKEventStore()
@@ -1092,7 +1159,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
                             }
                             DispatchQueue.main.asyncAfter(deadline: .now() + (pg == "sobre" ? 4 : 1)) { foto(pg) { aba(Array(resto.dropFirst())) } }
                         }
-                        aba(["agenda", "huntings", "prs", "conquistas", "uso", "escriba", "sobre"])
+                        aba(["agenda", "huntings", "prs", "conquistas", "uso", "escriba", "mindnote", "sobre"])
                     }
                 }
             }

@@ -278,10 +278,34 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
 .satualizar { margin-top: auto; display: flex; align-items: center; gap: 10px; }
 .satualizar .sub { flex: 1; } #sEstado.ok, #sEstado.reabrindo { color: #4ade80; } #sEstado.nova { color: #fbbf24; } #sEstado.erro { color: #f87171; }
 #sAtualizar[disabled] { opacity: .5; pointer-events: none; }
+
+/* ---------- MindNote: notas separadas por arquivo ---------- */
+#mindnote { display: flex; gap: 12px; padding: 8px 18px 12px; box-sizing: border-box; }
+#mindnote[hidden] { display: none; }
+.nlado { flex: none; width: 200px; display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+#nLista { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 3px; }
+.nitem { all: unset; cursor: pointer; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-radius: 8px; }
+.nitem:hover { background: #18181b; } .nitem.sel { background: #1e293b; box-shadow: inset 0 0 0 1px #3b82f6; }
+.nitem .nt { color: #fafafa; font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nitem .ns { color: #a1a1aa; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nitem mark { background: #854d0e; color: #fef9c3; border-radius: 3px; }
+.nlink { all: unset; cursor: pointer; color: #a1a1aa; font-size: 11px; text-align: center; } .nlink:hover { color: #fafafa; }
+.nnota { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ncab { display: flex; gap: 6px; align-items: center; } .ncab input.texto { flex: 1; font-weight: 700; font-size: 14px; }
+#nFixar.sel { background: #854d0e; } #nApagar.confirmar { background: #7f1d1d; }
+#nTexto { height: auto; flex: 1; font: 500 13px/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
+#nPrevia { flex: 1; overflow: auto; padding: 8px 12px; border-radius: 8px; background: #18181b; border: 1px solid #3f3f46; color: #e4e4e7; font-size: 13px; line-height: 1.5; }
+#nPrevia h1, #nPrevia h2, #nPrevia h3 { color: #fafafa; margin: 8px 0 4px; } #nPrevia h1 { font-size: 17px; } #nPrevia h2 { font-size: 15px; } #nPrevia h3 { font-size: 13.5px; }
+#nPrevia p { margin: 4px 0; } #nPrevia .li { margin: 2px 0; } #nPrevia blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid #52525b; color: #a1a1aa; }
+#nPrevia code { background: #27272a; padding: 0 4px; border-radius: 4px; font-size: 12px; } #nPrevia pre { background: #0f0f12; padding: 8px; border-radius: 6px; overflow: auto; font-size: 12px; }
+#nPrevia label.tarefa { display: flex; gap: 6px; align-items: baseline; cursor: pointer; margin: 2px 0; } #nPrevia label.tarefa.feita span { color: #71717a; text-decoration: line-through; }
+#nPrevia hr { border: none; border-top: 1px solid #3f3f46; }
+#nErro { color: #fca5a5; font-size: 11.5px; }
+#nNova { text-align: center; }
 </style>
 <div id="ilha" class="compacta">
   <nav id="abas">
-    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="grimorio" hidden>Grimório</button>
+    <button data-pg="cena" class="ativa">Cena</button><button data-pg="agenda">Agenda</button><button data-pg="huntings">Huntings</button><button data-pg="prs">PRs</button><button data-pg="conquistas">Conquistas</button><button data-pg="uso">Uso</button><button data-pg="escriba">Escriba</button><button data-pg="mindnote">MindNote</button><button data-pg="grimorio" hidden>Grimório</button>
     <button id="sobreBtn" title="Sobre o Claude Sentinel">ⓘ</button>
     <button id="fechar" title="Fechar">×</button>
   </nav>
@@ -346,6 +370,22 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     <div id="eEstado" class="sub"></div>
     <div id="eLista"></div>
   </section>
+  <section id="mindnote" class="pg" hidden>
+    <aside class="nlado">
+      <input id="nBusca" class="texto" placeholder="Buscar nas notas…" spellcheck="false">
+      <button id="nNova" class="acao permitir">+ Nova nota</button>
+      <div id="nLista"></div>
+      <button id="nPasta" class="nlink" title="Abrir a pasta das notas no Finder">Abrir a pasta ↗</button>
+    </aside>
+    <div class="nnota">
+      <div class="ncab"><input id="nNome" class="texto" maxlength="80" spellcheck="false" title="Nome da nota (é o nome do arquivo .md)">
+        <button id="nFixar" class="acao" title="Fixar no topo">📌</button><button id="nVer" class="acao" title="Alternar entre editar e ver formatado">Prévia</button><button id="nApagar" class="acao" title="Mandar a nota para o Lixo">Apagar</button></div>
+      <div id="nErro" hidden></div>
+      <textarea id="nTexto" class="texto" spellcheck="false" placeholder="Escreva aqui. Markdown funciona: # título, - lista, - [ ] tarefa, **negrito**."></textarea>
+      <div id="nPrevia" hidden></div>
+      <div id="nVazia" class="avazio" hidden><span>Nenhuma nota aberta. Crie uma em <b>+ Nova nota</b>: cada assunto num arquivo.</span></div>
+    </div>
+  </section>
   <section id="grimorio" class="pg" hidden>
     <div class="gcab"><span class="sub">Abrir em</span><select id="gPasta"></select><button id="gEscolher" class="acao" title="Escolher outra pasta">Outra pasta…</button><button id="gNovo" class="acao permitir">+ Novo feitiço</button></div>
     <div id="gForm" hidden>
@@ -359,7 +399,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
   <section id="sobre" class="pg" hidden>
     <div class="scab"><img id="sIcone" alt=""><div><div class="snome">Claude Sentinel</div><div class="sub" id="sVersao"></div></div></div>
     <p class="sdesc">A ilha do Mac que vigia suas sessões do Claude Code: avisa quando uma precisa de você, luta enquanto ela trabalha
-      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app).</p>
+      e comemora quando termina. Também responde pedidos, guarda suas caçadas, mostra PRs, conquistas e uso, traduz com o Escriba (⌃⌥T em qualquer app) e guarda suas anotações no MindNote.</p>
     <div class="slinhas">
       <div><span class="sub">Criado por</span> <a href="#" data-url="https://github.com/emiliotubino">emiliotubino</a></div>
       <div><span class="sub">Código</span> <a href="#" data-url="https://github.com/emiliotubino/claude-sentinel">github.com/emiliotubino/claude-sentinel</a></div>
@@ -802,7 +842,8 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     if (pg === 'sobre') { desenharSobre(); enviar({ tipo: 'sobre', acao: 'abrir' }); }
     if (pg === 'agenda') { desenharAgenda(); enviar({ tipo: 'agenda', acao: 'abrir' }); }
     if (pg === 'grimorio') { desenharGrimorio(); enviar({ tipo: 'grimorio', acao: 'abrir' }); }
-    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' || pg === 'agenda' });
+    if (pg === 'mindnote') { desenharNotas(true); enviar({ tipo: 'notas', acao: 'listar' }); }
+    enviar({ tipo: 'tamanho', grande: pg === 'escriba' || pg === 'grimorio' || pg === 'agenda' || pg === 'mindnote' });
   }
   document.querySelectorAll('#abas button[data-pg]').forEach((b) => b.addEventListener('click', () => irPara(b.dataset.pg)));
   $('sobreBtn').addEventListener('click', () => irPara(pagina === 'sobre' ? 'cena' : 'sobre'));
@@ -812,7 +853,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     if (!expandida || Math.abs(e.deltaX) < Math.abs(e.deltaY)) return;
     rolagem += e.deltaX;
     if (Math.abs(rolagem) > 60) {
-      const ordem = ['cena', 'agenda', 'huntings', 'prs', 'conquistas', 'uso', 'escriba'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
+      const ordem = ['cena', 'agenda', 'huntings', 'prs', 'conquistas', 'uso', 'escriba', 'mindnote'], i = ordem.indexOf(pagina) + (rolagem > 0 ? 1 : -1);
       rolagem = 0; if (i >= 0 && i < ordem.length) irPara(ordem[i]);
     }
   }, { passive: true });
@@ -1313,6 +1354,119 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     return 'chamada';
   }
 
+  // ---------- MindNote: notas separadas por arquivo (~/.claude-sentinel/notas/<nome>.md) ----------
+  // A página guarda o texto 0,7 s depois da última tecla; a lista volta do app a cada 5 s (pega o que o Claude anotou).
+  let notas = [], notaAtual = null, notaSuja = false, notaTimer = null, notaPrevia = false, apagarArmado = null;
+  const semAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const nomeDeNota = (t) => String(t || '').replace(/[\/\\:\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[.\s]+/, '').replace(/\.md$/i, '').slice(0, 80).trim();
+  const notaDe = (nome) => notas.find((n) => n.nome === nome) || null;
+  function quandoNota(t) {
+    const d = new Date(t * 1000), hoje = new Date();
+    return d.toDateString() === hoje.toDateString() ? 'hoje ' + hhmm(t) : d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+  }
+  function salvarNota() {
+    clearTimeout(notaTimer); notaTimer = null;
+    if (!notaSuja || !notaAtual) return;
+    const texto = $('nTexto').value, n = notaDe(notaAtual);
+    if (n) { n.texto = texto; n.em = Date.now() / 1000; }
+    notaSuja = false;
+    enviar({ tipo: 'notas', acao: 'salvar', nome: notaAtual, texto });
+    desenharListaNotas();
+  }
+  function recebeuNotas(d) {
+    if (d.erro) { $('nErro').textContent = d.erro; $('nErro').hidden = false; setTimeout(() => { $('nErro').hidden = true; }, 3000); }
+    for (const n of d.notas || []) {   // com texto não salvo, a página manda na nota aberta
+      if (notaSuja && n.nome === notaAtual) n.texto = $('nTexto').value;
+    }
+    notas = d.notas || [];
+    let mudou = false;
+    if (d.criada) { notaAtual = d.criada; notaPrevia = false; mudou = true; }
+    if (d.renomeada) { notaAtual = d.renomeada; mudou = true; }
+    if (notaAtual && !notaDe(notaAtual)) { notaAtual = null; mudou = true; }
+    if (pagina === 'mindnote') desenharNotas(mudou);
+    if (d.criada && pagina === 'mindnote') { const i = $('nNome'); i.focus(); i.select(); }
+  }
+  function ordenarNotas(lista) { return lista.slice().sort((a, b) => (b.fixada - a.fixada) || (b.em - a.em)); }
+  function desenharListaNotas() {
+    const termo = semAcento($('nBusca').value.trim()), lista = $('nLista'); lista.textContent = '';
+    if (!notaAtual && notas.length && !termo) notaAtual = ordenarNotas(notas)[0].nome;
+    const achadas = ordenarNotas(notas).filter((n) => !termo || semAcento(n.nome).includes(termo) || semAcento(n.texto).includes(termo));
+    for (const n of achadas) {
+      const b = el('button', 'nitem' + (n.nome === notaAtual ? ' sel' : ''));
+      b.append(el('span', 'nt', (n.fixada ? '📌 ' : '') + n.nome));
+      let resumo = (n.texto.split('\n').find((l) => l.trim()) || 'vazia').replace(/^[#>\-*\s]+|\[[ x]\]\s*/g, '');
+      if (termo && !semAcento(n.nome).includes(termo)) resumo = n.texto.split('\n').find((l) => semAcento(l).includes(termo)) || resumo;
+      b.append(el('span', 'ns', quandoNota(n.em) + ' · ' + resumo.trim()));
+      b.addEventListener('click', () => { salvarNota(); notaAtual = n.nome; apagarArmado = null; desenharNotas(true); });
+      lista.append(b);
+    }
+    if (!achadas.length) lista.append(el('div', 'sub', termo ? 'Nada encontrado.' : 'Nenhuma nota ainda.'));
+  }
+  function desenharNotas(trocou) {
+    desenharListaNotas();
+    const n = notaDe(notaAtual);
+    $('nVazia').hidden = !!n; $('nNome').hidden = $('nTexto').hidden = !n;
+    document.querySelectorAll('.ncab button').forEach((b) => { b.hidden = !n; });
+    if (!n) { $('nPrevia').hidden = true; return; }
+    if (trocou || document.activeElement !== $('nNome')) $('nNome').value = n.nome;
+    const t = $('nTexto');
+    if (trocou || (!notaSuja && t.value !== n.texto)) {   // atualiza com o que veio do arquivo, mantendo o cursor
+      const [a, z] = [t.selectionStart, t.selectionEnd]; t.value = n.texto;
+      if (!trocou) t.setSelectionRange(a, z);
+    }
+    $('nFixar').classList.toggle('sel', !!n.fixada); $('nFixar').title = n.fixada ? 'Desafixar' : 'Fixar no topo';
+    $('nVer').textContent = notaPrevia ? 'Editar' : 'Prévia';
+    t.hidden = notaPrevia; $('nPrevia').hidden = !notaPrevia;
+    if (notaPrevia) desenharPrevia(n.texto);
+    $('nApagar').textContent = apagarArmado === n.nome ? 'Apagar? clique de novo' : 'Apagar';
+    $('nApagar').classList.toggle('confirmar', apagarArmado === n.nome);
+  }
+  function desenharPrevia(texto) {   // Markdown básico; clicar numa tarefa marca/desmarca no arquivo
+    const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (t) => esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>').replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<u>$1</u>');
+    let html = '', bloco = false;
+    String(texto).split('\n').forEach((linha, i) => {
+      if (/^```/.test(linha)) { html += bloco ? '</pre>' : '<pre>'; bloco = !bloco; return; }
+      if (bloco) { html += esc(linha) + '\n'; return; }
+      let m;
+      if ((m = linha.match(/^(\s*)[-*]\s+\[([ xX])\]\s*(.*)/))) {
+        const feita = m[2] !== ' ';
+        html += `<label class="tarefa${feita ? ' feita' : ''}" data-l="${i}" style="padding-left:${m[1].length * 6}px"><input type="checkbox"${feita ? ' checked' : ''}><span>${inline(m[3])}</span></label>`;
+      } else if ((m = linha.match(/^(#{1,3})\s+(.*)/))) html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`;
+      else if ((m = linha.match(/^(\s*)([-*]|\d+\.)\s+(.*)/))) html += `<div class="li" style="padding-left:${8 + m[1].length * 6}px">${/\d/.test(m[2]) ? esc(m[2]) : '•'} ${inline(m[3])}</div>`;
+      else if ((m = linha.match(/^>\s?(.*)/))) html += `<blockquote>${inline(m[1])}</blockquote>`;
+      else if (/^\s*(---|\*\*\*)\s*$/.test(linha)) html += '<hr>';
+      else if (linha.trim()) html += `<p>${inline(linha)}</p>`;
+    });
+    $('nPrevia').innerHTML = html + (bloco ? '</pre>' : '') || '<p class="sub">Nota vazia.</p>';
+    $('nPrevia').querySelectorAll('label.tarefa').forEach((l) => l.addEventListener('click', (e) => {
+      e.preventDefault();
+      const linhas = $('nTexto').value.split('\n'), i = +l.dataset.l;
+      linhas[i] = linhas[i].replace(/\[([ xX])\]/, (_, c) => (c === ' ' ? '[x]' : '[ ]'));
+      $('nTexto').value = linhas.join('\n'); notaSuja = true; salvarNota(); desenharNotas(false);
+    }));
+  }
+  $('nTexto').addEventListener('input', () => { notaSuja = true; clearTimeout(notaTimer); notaTimer = setTimeout(salvarNota, 700); });
+  $('nTexto').addEventListener('blur', salvarNota);
+  $('nBusca').addEventListener('input', desenharListaNotas);
+  $('nNova').addEventListener('click', () => { salvarNota(); $('nBusca').value = ''; enviar({ tipo: 'notas', acao: 'criar', nome: 'Nova nota' }); });
+  $('nPasta').addEventListener('click', () => enviar({ tipo: 'notas', acao: 'abrirPasta' }));
+  function renomearNota() {
+    const novo = nomeDeNota($('nNome').value);
+    if (!notaAtual || !novo || novo === notaAtual) { $('nNome').value = notaAtual || ''; return; }
+    salvarNota(); enviar({ tipo: 'notas', acao: 'renomear', de: notaAtual, nome: novo });
+  }
+  $('nNome').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); renomearNota(); $('nTexto').focus(); } if (e.key === 'Escape') { $('nNome').value = notaAtual || ''; $('nTexto').focus(); } });
+  $('nNome').addEventListener('blur', renomearNota);
+  $('nFixar').addEventListener('click', () => { const n = notaDe(notaAtual); if (n) enviar({ tipo: 'notas', acao: 'fixar', nome: n.nome, sim: !n.fixada }); });
+  $('nVer').addEventListener('click', () => { salvarNota(); notaPrevia = !notaPrevia; desenharNotas(false); });
+  $('nApagar').addEventListener('click', () => {
+    if (apagarArmado !== notaAtual) { apagarArmado = notaAtual; desenharNotas(false); setTimeout(() => { if (apagarArmado) { apagarArmado = null; if (pagina === 'mindnote') desenharNotas(false); } }, 3000); return; }
+    apagarArmado = null; notaSuja = false; clearTimeout(notaTimer);
+    enviar({ tipo: 'notas', acao: 'apagar', nome: notaAtual }); notaAtual = null;
+  });
+
   // ---------- grimório: pedidos favoritos que abrem uma sessão nova do Claude ----------
   let grimorio = { feiticos: [], projetos: [] }, editando = null;
   function pastaEscolhida() { return $('gPasta').value; }
@@ -1411,6 +1565,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
     sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
     agenda(d) { agenda = d || {}; if (pagina === 'agenda') desenharAgenda(); placar(); },
+    notas(d) { recebeuNotas(d || {}); },
     grimorio(d) { grimorio = d || { feiticos: [], projetos: [] }; if (pagina === 'grimorio') desenharGrimorio(); },
     // aviso curto na pílula fechada (Escriba pelo atalho ⌃⌥T); texto null tira o aviso
     aviso(d) { const t = d && d.texto; $('miniAviso').hidden = !t; $('miniAviso').textContent = t || ''; },
@@ -1428,7 +1583,7 @@ button.acao[disabled] { opacity: .45; pointer-events: none; }
       cacadas = lista; if (pagina === 'huntings') desenharCacadas();
     },
   };
-  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); if (pagina === 'escriba' && escriba.escrevendo) estadoEscriba(); if (pagina === 'agenda' && Date.now() % 30000 < 1000) desenharAgenda(); }, 1000);
+  setInterval(() => { mini(); placar(); if (pagina === 'uso') desenharUso(); if (pagina === 'conquistas') desenharConquistas(); if (pagina === 'escriba' && escriba.escrevendo) estadoEscriba(); if (pagina === 'agenda' && Date.now() % 30000 < 1000) desenharAgenda(); if (pagina === 'mindnote' && expandida && Date.now() % 5000 < 1000) enviar({ tipo: 'notas', acao: 'listar' }); }, 1000);
   window.ilha.expandir(false);
   desenharConquistas(); desenharUso(); mini();
 })();
