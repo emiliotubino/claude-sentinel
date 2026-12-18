@@ -41,7 +41,9 @@ No topo há oito abas (também trocam com rolagem lateral do trackpad):
   adicionadas a ele em Ajustes do Sistema › Contas de Internet), com a cor de cada calendário. Eventos de dia
   inteiro ficam no topo; reuniões que você recusou ou canceladas não aparecem. A que está acontecendo fica azul, a
   que começa em até 10 min fica laranja, e a lista já rola até a próxima. Clicar na reunião (ou em **Entrar ↗**) abre o
-  link da chamada (Meet, Zoom, Teams, Webex…, achado no evento) no **Google Chrome**; sem o Chrome, no navegador padrão. Cinco minutos antes de cada reunião a pílula fechada avisa ("📅 Daily em 3 min"), e o placar da Cena
+  link da chamada (Meet, Zoom, Teams, Webex…, achado no evento) no **Google Chrome**; sem o Chrome, no navegador padrão. Cinco minutos
+  antes de cada reunião **a ilha inteira fica azul**, até a hora de início, e a pílula fechada avisa ("📅 Daily em
+  3 min"). Se o Claude pedir algo nesse meio-tempo, o símbolo do pedido (?, ! ou 📜) aparece por cima. O placar da Cena
   mostra a hora da próxima. Na primeira vez, clique em **Permitir acesso ao Calendário**: o macOS pergunta uma vez
   (para não perguntar de novo a cada atualização, veja *Permissões que ficam*). Nada sai do seu Mac.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):

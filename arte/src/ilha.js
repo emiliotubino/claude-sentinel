@@ -391,6 +391,11 @@
     m.className = classe;
     $('miniTexto').textContent = texto;
     $('ilha').classList.toggle('chama', e.mode === 'waiting');
+    // reunião em até 5 min: a ilha inteira fica azul até a hora de início
+    $('ilha').classList.toggle('reuniao', reuniaoPerto());
+    // um aviso cobre a pílula: o pedido do Claude que espera resposta aparece por cima dele
+    const p = $('miniPedido'); p.hidden = e.mode !== 'waiting' || $('miniAviso').hidden;
+    p.textContent = texto; p.style.color = cor; $('miniAviso').classList.toggle('compedido', !p.hidden);
     if (cor) $('ilha').style.setProperty('--cor-chama', cor);
     const alvo = sessaoAlvo();
     $('irCena').hidden = !alvo || !$('pergunta').hidden;
@@ -475,6 +480,10 @@
   // ---------- agenda: reuniões de hoje do Calendário do Mac ----------
   let agenda = {};
   const hhmm = (t) => new Date(t * 1000).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const reuniaoPerto = () => {   // a mesma antecedência do aviso na pílula (antecedenciaReuniao no app)
+    const agora = Date.now() / 1000;
+    return (agenda.eventos || []).some((e) => !e.diaTodo && e.inicio > agora && e.inicio - agora <= 300);
+  };
   function proximaReuniao() {
     const agora = Date.now() / 1000;
     return (agenda.eventos || []).find((e) => !e.diaTodo && e.fim > agora);
@@ -746,11 +755,11 @@
     progresso(p) { progresso = p || {}; desenharConquistas(); },
     listaPRs(d) { if (d && d.carregando && listaPRs.em) return; listaPRs = d || {}; if (pagina === 'prs') desenharPRs(); },
     sobre(d) { sobre = d || {}; if (pagina === 'sobre') desenharSobre(); },
-    agenda(d) { agenda = d || {}; if (pagina === 'agenda') desenharAgenda(); placar(); },
+    agenda(d) { agenda = d || {}; if (pagina === 'agenda') desenharAgenda(); placar(); mini(); },
     notas(d) { recebeuNotas(d || {}); },
     grimorio(d) { grimorio = d || { feiticos: [], projetos: [] }; if (pagina === 'grimorio') desenharGrimorio(); },
     // aviso curto na pílula fechada (Escriba pelo atalho ⌃⌥T); texto null tira o aviso
-    aviso(d) { const t = d && d.texto; $('miniAviso').hidden = !t; $('miniAviso').textContent = t || ''; },
+    aviso(d) { const t = d && d.texto; $('miniAviso').hidden = !t; $('miniAviso').textContent = t || ''; mini(); },
     escriba(d) {
       const antes = escriba.escrevendo, assinatura = JSON.stringify((escriba.itens || []).map((i) => i.id));
       escriba = d || { itens: [] }; if (!Array.isArray(escriba.itens)) escriba.itens = [];

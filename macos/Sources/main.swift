@@ -807,6 +807,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
 
     private let calendario = EKEventStore()
     private var ultimaAgenda = Date.distantPast
+    private var proximaVirada: Date?
     private var avisoReuniao: String?   // o aviso de reunião mostrado agora na pílula
     static let antecedenciaReuniao: TimeInterval = 5 * 60
 
@@ -864,7 +865,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
         guard acesso == "ok" else { entregarJS("ilha.agenda", ["acesso": acesso]); mostrarAvisoReuniao(nil); return }
         let cal = Calendar.current, agora = Date()
         let inicio = cal.startOfDay(for: agora), fim = cal.date(byAdding: .day, value: 1, to: inicio)!
-        let eventos = calendario.events(matching: calendario.predicateForEvents(withStart: inicio, end: fim, calendars: nil))
+        let eventos = (calendario.events(matching: calendario.predicateForEvents(withStart: inicio, end: fim, calendars: nil)) + [reuniaoDeTeste].compactMap { $0 })
             .filter { e in   // sem os que você recusou e sem os cancelados
                 e.status != .canceled && !(e.attendees ?? []).contains { $0.isCurrentUser && $0.participantStatus == .declined }
             }
@@ -882,6 +883,9 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             return d
         }
         entregarJS("ilha.agenda", ["acesso": "ok", "eventos": lista, "em": agora.timeIntervalSince1970])
+        // relê na hora em que a próxima entra na antecedência ou começa, para o texto mudar junto com a cor
+        proximaVirada = eventos.filter { !$0.isAllDay }
+            .flatMap { [$0.startDate.addingTimeInterval(-Ilha.antecedenciaReuniao), $0.startDate!] }.filter { $0 > agora }.min()
         // aviso na pílula: a próxima reunião que começa em até 5 min (ou começou há menos de 1 min)
         let proxima = eventos.first { e in
             !e.isAllDay && e.startDate.timeIntervalSince(agora) <= Ilha.antecedenciaReuniao && e.startDate.timeIntervalSince(agora) > -60
@@ -893,6 +897,14 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             mostrarAvisoReuniao(nil)
         }
     }
+
+    /// Testes (`--reuniao <segundos>`): uma reunião que começa daqui a tanto tempo. Só na memória, nunca salva no Calendário.
+    private lazy var reuniaoDeTeste: EKEvent? = {
+        guard let s = Ilha.argumento("--reuniao").flatMap(Double.init) else { return nil }
+        let e = EKEvent(eventStore: calendario)
+        e.title = "Reunião de teste"; e.startDate = Date().addingTimeInterval(s); e.endDate = Date().addingTimeInterval(s + 1800)
+        return e
+    }()
 
     private func mostrarAvisoReuniao(_ texto: String?) {
         guard texto != avisoReuniao else { return }
@@ -1193,7 +1205,7 @@ final class Ilha: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNav
             }
         }
         buscarListaPRs()
-        if Date().timeIntervalSince(ultimaAgenda) > 30 { atualizarAgenda() }
+        if Date().timeIntervalSince(ultimaAgenda) > 30 || proximaVirada.map({ $0 <= Date() }) == true { atualizarAgenda() }
         if Date().timeIntervalSince(ultimaBuscaPRs) > 900 {
             ultimaBuscaPRs = Date()
             filaPRs.async { [weak self] in
