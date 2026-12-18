@@ -498,7 +498,7 @@
     const eventos = agenda.eventos || [], comHora = eventos.filter((e) => !e.diaTodo);
     for (const e of eventos.filter((x) => x.diaTodo)) { const s = el('span', '', e.titulo); s.style.setProperty('--c', e.cor); s.title = e.calendario; $('aDiaTodo').append(s); }
     const faltam = comHora.filter((e) => e.fim > agora).length;
-    $('aResumo').textContent = comHora.length ? `${comHora.length} reuniões · ${faltam ? faltam + ' pela frente' : 'todas já passaram'}` : '';
+    $('aResumo').textContent = comHora.length ? `${comHora.length} ${comHora.length === 1 ? 'reunião' : 'reuniões'} · ${faltam ? faltam + ' pela frente' : comHora.length === 1 ? 'já passou' : 'todas já passaram'}` : '';
     if (!comHora.length) lista.append(el('div', 'avazio', 'Nenhuma reunião hoje. 🛡️ Dia livre para caçar.'));
     let rolarPara = null;
     for (const e of comHora) {

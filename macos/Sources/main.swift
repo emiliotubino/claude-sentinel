@@ -1487,8 +1487,9 @@ enum Escriba {
         let pasta = (claude as NSString).deletingLastPathComponent
         amb["PATH"] = pasta + ":/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         amb["CLAUDE_SENTINEL_OFF"] = "1"   // não vira sessão na ilha
-        p.environment = amb
         let base = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".claude-sentinel")
+        amb["PWD"] = base.path   // o claude usa o PWD, não só a pasta atual
+        p.environment = amb
         try? FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         p.currentDirectoryURL = base
         let entrada = Pipe(), saida = Pipe(), erro = Pipe()
@@ -1585,6 +1586,19 @@ enum Projetos {
 }
 
 // MARK: - Início
+
+/// Aberta por um terminal (`open`), a ilha herda o ambiente dele e o repassa ao claude e ao gh. Com o PWD de um
+/// projeto em Downloads, o claude lia essa pasta e o macOS pedia permissão em nome da ilha. De uma sessão do Claude
+/// Code viriam também as variáveis dela, que não são da ilha.
+func limparAmbiente() {
+    let amb = ProcessInfo.processInfo.environment
+    for nome in ["PWD", "OLDPWD"] { unsetenv(nome) }
+    guard amb["CLAUDECODE"] != nil else { return }
+    for nome in amb.keys where (nome.hasPrefix("CLAUDE") && nome != "CLAUDE_CONFIG_DIR") || nome == "ANTHROPIC_BASE_URL" || nome == "AI_AGENT" {
+        unsetenv(nome)
+    }
+}
+limparAmbiente()
 
 let app = NSApplication.shared
 let delegado = Ilha()

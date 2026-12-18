@@ -35,5 +35,14 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
-codesign --force --sign - "$APP" >/dev/null 2>&1
+# Com o certificado de macos/certificado.sh a identidade do app é sempre a mesma e o macOS guarda as permissões.
+# Sem ele, assinatura ad-hoc: funciona, mas cada compilação é "outro app" e as permissões são pedidas de novo.
+IDENTIDADE="$(security find-identity -p codesigning 2>/dev/null | awk '/"Claude Sentinel Local"/ {print $2; exit}')"
+if [ -n "$IDENTIDADE" ] && codesign --force --sign "$IDENTIDADE" "$APP"; then
+  echo "Assinado com o certificado \"Claude Sentinel Local\"."
+else
+  if [ -n "$IDENTIDADE" ]; then echo "Aviso: não consegui assinar com o certificado; usando a assinatura ad-hoc." >&2
+  else echo "Aviso: sem certificado local, o macOS vai pedir as permissões de novo a cada atualização. Para evitar: macos/certificado.sh" >&2; fi
+  codesign --force --sign - "$APP"
+fi
 echo "Pronto: macos/$APP"

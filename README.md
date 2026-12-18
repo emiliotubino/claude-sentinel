@@ -43,7 +43,7 @@ No topo há oito abas (também trocam com rolagem lateral do trackpad):
   que começa em até 10 min fica laranja, e a lista já rola até a próxima. Clicar na reunião (ou em **Entrar ↗**) abre o
   link da chamada (Meet, Zoom, Teams, Webex…, achado no evento) no **Google Chrome**; sem o Chrome, no navegador padrão. Cinco minutos antes de cada reunião a pílula fechada avisa ("📅 Daily em 3 min"), e o placar da Cena
   mostra a hora da próxima. Na primeira vez, clique em **Permitir acesso ao Calendário**: o macOS pergunta uma vez
-  (como o app é assinado só no seu Mac, pode perguntar de novo depois de atualizar). Nada sai do seu Mac.
+  (para não perguntar de novo a cada atualização, veja *Permissões que ficam*). Nada sai do seu Mac.
 - **Pedidos do Claude**, na própria Cena (só com a ilha aberta no Mac):
   - **Pergunta:** as opções, ou uma resposta escrita no campo "Outra resposta…";
   - **Permissão:** o comando ou arquivo, com **Permitir** e **Negar…** (o motivo escrito volta ao Claude);
@@ -98,8 +98,8 @@ Se o texto estiver em inglês, vem em português; em português (ou outro idioma
 a área de transferência (é só ⌘V) e para o histórico do Escriba; a pílula avisa enquanto traduz e quando copiou.
 Sem permissão de Acessibilidade, copie o texto antes (⌘C, depois ⌃⌥T). Para a ilha copiar a seleção sozinha,
 clique com o botão direito na ilha › **Escriba (⌃⌥T): copiar a seleção sozinho…** e permita o Claude Sentinel em
-Ajustes do Sistema › Privacidade e Segurança › Acessibilidade. Como o app é assinado só localmente, depois de
-recompilar (ou atualizar) pode ser preciso permitir de novo.
+Ajustes do Sistema › Privacidade e Segurança › Acessibilidade. Para não permitir
+de novo a cada atualização, veja *Permissões que ficam*.
 
 Tudo fica no seu Mac, em `~/.claude-sentinel/`; só o `gh` consulta o GitHub, e o Escriba manda o texto ao Claude.
 
@@ -155,6 +155,19 @@ macos/empacotar.sh
 ```bash
 open "macos/build/Claude Sentinel.app"
 ```
+
+### Permissões que ficam
+
+O macOS liga cada permissão (Calendário, Acessibilidade) à assinatura do app. Sem certificado, cada compilação
+parece outro app e ele pergunta tudo de novo. Para evitar, crie uma vez um certificado só seu e compile de novo:
+
+```bash
+macos/certificado.sh
+```
+
+Ele fica nas suas Chaves como **Claude Sentinel Local**, vale só neste Mac e não é marcado como confiável para nada.
+Na primeira assinatura o macOS pode pedir a senha do Mac: escolha **Sempre Permitir**. Depois da troca, permita o
+Calendário e a Acessibilidade mais uma vez. Para desfazer, apague o certificado no app Acesso às Chaves.
 
 Para usar todo dia, mova o `Claude Sentinel.app` para a pasta Aplicativos e ligue **Abrir ao iniciar o Mac** no
 clique direito. O app não é assinado por uma conta de desenvolvedor Apple: em outro Mac, abra com clique direito ›

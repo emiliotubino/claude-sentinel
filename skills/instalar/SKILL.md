@@ -13,6 +13,10 @@ Responda no idioma da pessoa. Isto só funciona no macOS.
    `xcode-select --install` (ou instalar o Xcode) e pare aqui.
 2. Compile o app: `"${CLAUDE_PLUGIN_ROOT}/macos/empacotar.sh"`. Leva cerca de um minuto na primeira vez.
    O resultado é `${CLAUDE_PLUGIN_ROOT}/macos/build/Claude Sentinel.app`.
+   Se aparecer o aviso "sem certificado local", explique que sem ele o macOS pede as permissões (Calendário,
+   Acessibilidade) de novo a cada atualização, e pergunte se a pessoa quer criar um certificado só dela nas Chaves.
+   Só com um sim, rode `"${CLAUDE_PLUGIN_ROOT}/macos/certificado.sh"` e compile de novo. Se o macOS pedir a senha do
+   Mac, é a pessoa quem digita e escolhe "Sempre Permitir".
 3. Pergunte se a pessoa quer copiá-lo para a pasta Aplicativos. Só com um sim, copie para `/Applications/`
    (substituindo uma versão anterior, depois de fechar a que estiver aberta) e abra com `open`.
    Sem sim, abra direto da pasta `build`.
